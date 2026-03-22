@@ -1,0 +1,128 @@
+#pragma once
+
+#include "ofMain.h"
+#include "ofxOsc.h"
+
+class ofApp : public ofBaseApp{
+
+	public:
+
+		void setup();
+		void update();
+		void draw();
+
+		void keyPressed  (int key);
+		void keyReleased(int key);
+		void mouseMoved(int x, int y );
+		void mouseDragged(int x, int y, int button);
+		void mousePressed(int x, int y, int button);
+		void mouseReleased(int x, int y, int button);
+		void mouseEntered(int x, int y);
+		void mouseExited(int x, int y);
+		void windowResized(int w, int h);
+		void dragEvent(ofDragInfo dragInfo);
+		void gotMessage(ofMessage msg);
+
+		void audioOut(ofSoundBuffer & buffer);
+		void exit();
+
+		void saveSettings();
+		void loadSettings();
+		void loadPreset(const string & name);
+
+		void frequencyChanged(float & freq);
+		void waveformLChanged(int & val);
+		void waveformRChanged(int & val);
+
+		// strobe window event callbacks
+		void drawStrobe(ofEventArgs & args);
+		void updateStrobe(ofEventArgs & args);
+
+		ofSoundStream soundStream;
+
+		int		sampleRate;
+
+		vector <float> lAudio;
+		vector <float> rAudio;
+		int lAudioPos = 0;
+		int rAudioPos = 0;
+
+		//------------------- for the simple sine wave synthesis
+		float 	phase;
+		float 	phaseAdder;
+		float 	phaseAdderTarget;
+
+		//------------------- strobe
+		bool	isWhite;
+		int color = 0;
+		float	lastToggleTime;
+
+		//------------------- parameters (audio thread — must stay ofParameter)
+		ofParameter<float> volumeL;
+		ofParameter<float> volumeR;
+		ofParameter<float> targetFrequency;
+		ofParameter<float> phaseOffset;
+		ofParameter<int> waveformL;   // 0=sine 1=square 2=sawtooth 3=bezier 4=noise
+		ofParameter<int> waveformR;
+
+		// all other params live in settings["presets"]["default"]
+		string currentPreset = "default";
+		ofJson settings;
+
+	// OSC strobe control
+	ofxOscSender oscSender;
+	bool oscConnected = false;
+
+	float lastOscCmdTime = 0.0f;
+	static const float OSC_CMD_INTERVAL; // seconds between batches
+	bool dirtyOn     = false;
+	bool dirtyOff    = false;
+	bool dirtyPhase  = false;
+	bool dirtyColor  = false;
+	bool dirtyBright = false;
+
+	void connectOsc();
+	void sendOscMsg(const string & address, vector<int> args = {});
+	void flushOscCmds();
+
+	// bezier polylines
+	struct DraggablePoint {
+		glm::vec2 pos;
+		bool bOver = false;
+		bool bBeingDragged = false;
+		float radius = 8.0f;
+	};
+
+	static const int N_BEZIER_PTS = 5;
+	static const float BEZIER_Y_RANGE;
+	static const int WAVE_TABLE_SIZE = 4096;
+
+	DraggablePoint bezierPts[2][N_BEZIER_PTS];
+	ofPolyline bezierLines[2];
+	float bezierCenterY[2];
+	float waveTable[2][WAVE_TABLE_SIZE]; // precomputed waveform, safe to read from audio thread
+
+	ofVec2f waveVisDimensions = ofVec2f(1500,300);
+	ofVec2f waveVisPosition = ofVec2f(1200,100);
+
+	void rebuildBezierLines();
+	void rebuildWaveTable(int channel);
+	void drawChannelViz(float rectX, float rectY, float rectW, float rectH,
+	                    const vector<float>& audio, int channel);
+
+	void drawBezierLine(int channel);
+
+	// keyboard gui
+	int uiCursor = 0;
+	ofVec2f guiKbPosition = ofVec2f(30, 30);
+	ofFbo guiFbo;
+
+	void drawGui();
+	float getUiParamValue(const string & name);
+	void  setUiParamValue(const string & name, float val);
+	string getSelectableUiName(int idx);
+	int    countSelectableUiItems();
+
+
+
+};

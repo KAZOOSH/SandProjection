@@ -1,0 +1,163 @@
+{
+  "presets": {
+    "20260321-084705": {
+      "isStrobe": false,
+      "phaseOffset": 3.6307942867279053,
+      "strobeBrightness": 80,
+      "strobeColorB": 255,
+      "strobeColorG": 255,
+      "strobeColorR": 137,
+      "strobeFrequency": 10,
+      "strobeOffMs": 40,
+      "strobeOnMs": 100,
+      "strobePhaseMs": 40,
+      "strobeRatio": 0.5,
+      "targetFrequency": 31.25,
+      "volumeL": 1.0,
+      "volumeR": 0.7500001192092896,
+      "waveformL": 0,
+      "waveformR": 0
+    },
+    "default": {
+      "isStrobe": false,
+      "phaseOffset": 3.6307942867279053,
+      "strobeBrightness": 80,
+      "strobeColorB": 255,
+      "strobeColorG": 255,
+      "strobeColorR": 137,
+      "strobeFrequency": 10,
+      "strobeOffMs": 40,
+      "strobeOnMs": 100,
+      "strobePhaseMs": 40,
+      "strobeRatio": 0.5,
+      "targetFrequency": 31.25,
+      "volumeL": 0.7999999523162842,
+      "volumeR": 0.7500001192092896,
+      "waveformL": 0,
+      "waveformR": 0
+    }
+  },
+  "strobe": { "ip": "", "port": 1234 },
+  "ui": [
+    { "name": "preset", "type": "preset" },
+    { "name": "sound", "type": "border" },
+    {
+      "default": 0.1,
+      "max": 1.0,
+      "min": 0.0,
+      "name": "volumeL",
+      "step": 0.05,
+      "stepMax": 0.2,
+      "type": "float"
+    },
+    {
+      "default": 0.1,
+      "max": 1.0,
+      "min": 0.0,
+      "name": "volumeR",
+      "step": 0.05,
+      "stepMax": 0.2,
+      "type": "float"
+    },
+    {
+      "default": 0.0,
+      "max": 50.0,
+      "min": 0.0,
+      "name": "targetFrequency",
+      "step": 0.25,
+      "stepMax": 1.0,
+      "type": "float"
+    },
+    {
+      "default": 1.5707963,
+      "max": 6.2831853,
+      "min": 0.0,
+      "name": "phaseOffset",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0,
+      "max": 4,
+      "min": 0,
+      "name": "waveformL",
+      "step": 1,
+      "stepMax": 1,
+      "type": "int"
+    },
+    {
+      "default": 0,
+      "max": 4,
+      "min": 0,
+      "name": "waveformR",
+      "step": 1,
+      "stepMax": 1,
+      "type": "int"
+    },
+    { "name": "strobe", "type": "border" },
+    {
+      "default": 10,
+      "max": 100,
+      "min": 0,
+      "name": "strobeOnMs",
+      "step": 1,
+      "stepMax": 10,
+      "type": "int"
+    },
+    {
+      "default": 90,
+      "max": 100,
+      "min": 0,
+      "name": "strobeOffMs",
+      "step": 1,
+      "stepMax": 10,
+      "type": "int"
+    },
+    {
+      "default": 0,
+      "max": 100,
+      "min": 0,
+      "name": "strobePhaseMs",
+      "step": 1,
+      "stepMax": 10,
+      "type": "int"
+    },
+    {
+      "default": 255,
+      "max": 255,
+      "min": 0,
+      "name": "strobeColorR",
+      "step": 1,
+      "stepMax": 25,
+      "type": "int"
+    },
+    {
+      "default": 255,
+      "max": 255,
+      "min": 0,
+      "name": "strobeColorG",
+      "step": 1,
+      "stepMax": 25,
+      "type": "int"
+    },
+    {
+      "default": 255,
+      "max": 255,
+      "min": 0,
+      "name": "strobeColorB",
+      "step": 1,
+      "stepMax": 25,
+      "type": "int"
+    },
+    {
+      "default": 200,
+      "max": 255,
+      "min": 0,
+      "name": "strobeBrightness",
+      "step": 1,
+      "stepMax": 25,
+      "type": "int"
+    }
+  ]
+}
