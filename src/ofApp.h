@@ -73,17 +73,11 @@ class ofApp : public ofBaseApp{
 	ofxOscSender oscSender;
 	bool oscConnected = false;
 
-	float lastOscCmdTime = 0.0f;
-	static const float OSC_CMD_INTERVAL; // seconds between batches
-	bool dirtyOn     = false;
-	bool dirtyOff    = false;
-	bool dirtyPhase  = false;
-	bool dirtyColor  = false;
-	bool dirtyBright = false;
+	float lastOscSendTime = 0.0f;
+	static const float OSC_SEND_INTERVAL; // seconds between state sends (0.02 = 50 Hz)
 
 	void connectOsc();
-	void sendOscMsg(const string & address, vector<int> args = {});
-	void flushOscCmds();
+	void sendStrobeState();
 
 	// bezier polylines
 	struct DraggablePoint {

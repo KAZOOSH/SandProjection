@@ -1,6 +1,6 @@
 #include "ofApp.h"
 
-const float ofApp::OSC_CMD_INTERVAL = 0.05f; // 50 ms — ~20 Hz max rate
+const float ofApp::OSC_SEND_INTERVAL = 0.02f; // 20 ms — 50 Hz
 
 //--------------------------------------------------------------
 void ofApp::setup() {
@@ -34,7 +34,7 @@ void ofApp::setup() {
 	if (!sp.contains("strobeRatio"))      sp["strobeRatio"]      = 0.5f;
 	if (!sp.contains("strobeOnMs"))       sp["strobeOnMs"]       = 10;
 	if (!sp.contains("strobeOffMs"))      sp["strobeOffMs"]      = 90;
-	if (!sp.contains("strobePhaseMs"))    sp["strobePhaseMs"]    = 0;
+	if (!sp.contains("strobePhaseUs"))    sp["strobePhaseUs"]    = 0;
 	if (!sp.contains("strobeColorR"))     sp["strobeColorR"]     = 255;
 	if (!sp.contains("strobeColorG"))     sp["strobeColorG"]     = 255;
 	if (!sp.contains("strobeColorB"))     sp["strobeColorB"]     = 255;
@@ -87,7 +87,7 @@ void ofApp::setup() {
 //--------------------------------------------------------------
 void ofApp::update() {
     ofSetWindowTitle(ofToString(ofGetFrameRate()));
-    flushOscCmds();
+    sendStrobeState();
 
 }
 
@@ -586,30 +586,24 @@ void ofApp::connectOsc() {
 }
 
 //--------------------------------------------------------------
-void ofApp::sendOscMsg(const string & address, vector<int> args) {
-	if (!oscConnected) return;
-	ofxOscMessage m;
-	m.setAddress(address);
-	for (int a : args) m.addIntArg(a);
-	oscSender.sendMessage(m, false);
-}
-
-//--------------------------------------------------------------
-// Called every update(). Sends all dirty params at most once per OSC_CMD_INTERVAL.
-void ofApp::flushOscCmds() {
+// Called every update(). Sends full strobe state every OSC_SEND_INTERVAL seconds.
+void ofApp::sendStrobeState() {
 	if (!oscConnected) return;
 	float now = ofGetElapsedTimef();
-	if (now - lastOscCmdTime < OSC_CMD_INTERVAL) return;
-	lastOscCmdTime = now;
+	if (now - lastOscSendTime < OSC_SEND_INTERVAL) return;
+	lastOscSendTime = now;
 
 	auto & p = settings["presets"][currentPreset];
-	if (dirtyOn)     { sendOscMsg("/strobe/on",     {p.value("strobeOnMs",      10)}); dirtyOn    = false; }
-	if (dirtyOff)    { sendOscMsg("/strobe/off",    {p.value("strobeOffMs",     90)}); dirtyOff   = false; }
-	if (dirtyPhase)  { sendOscMsg("/strobe/phase",  {p.value("strobePhaseMs",    0)}); dirtyPhase = false; }
-	if (dirtyColor)  { sendOscMsg("/strobe/color",  {p.value("strobeColorR",   255),
-	                                                 p.value("strobeColorG",   255),
-	                                                 p.value("strobeColorB",   255)}); dirtyColor = false; }
-	if (dirtyBright) { sendOscMsg("/strobe/bright", {p.value("strobeBrightness",200)}); dirtyBright = false; }
+	ofxOscMessage m;
+	m.setAddress("/strobe/state");
+	m.addIntArg(p.value("strobeOnMs",       10));
+	m.addIntArg(p.value("strobeOffMs",       90));
+	m.addIntArg(p.value("strobePhaseUs",      0));
+	m.addIntArg(p.value("strobeColorR",     255));
+	m.addIntArg(p.value("strobeColorG",     255));
+	m.addIntArg(p.value("strobeColorB",     255));
+	m.addIntArg(p.value("strobeBrightness", 200));
+	oscSender.sendMessage(m, false);
 }
 
 
@@ -750,11 +744,6 @@ void ofApp::setUiParamValue(const string & name, float val) {
 	auto & p = settings["presets"][currentPreset];
 	p[name] = (type == "int") ? ofJson((int)round(clamped)) : ofJson(clamped);
 
-	if (name == "strobeOnMs")                                          dirtyOn    = true;
-	if (name == "strobeOffMs")                                         dirtyOff   = true;
-	if (name == "strobePhaseMs")                                       dirtyPhase = true;
-	if (name == "strobeColorR" || name == "strobeColorG" || name == "strobeColorB") dirtyColor = true;
-	if (name == "strobeBrightness")                                    dirtyBright = true;
 }
 
 //--------------------------------------------------------------
@@ -828,8 +817,7 @@ void ofApp::loadPreset(const string & name) {
 	waveformL       = getI("waveformL",       0);
 	waveformR       = getI("waveformR",       0);
 
-	// mark all OSC params dirty so device gets resynced
-	dirtyOn = dirtyOff = dirtyPhase = dirtyColor = dirtyBright = true;
+	// next sendStrobeState() call will push the new preset values automatically
 }
 
 //--------------------------------------------------------------
