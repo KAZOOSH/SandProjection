@@ -30,10 +30,9 @@ void ofApp::setup() {
 	// init JSON defaults for params stored directly in settings
 	auto & sp = settings["presets"]["default"];
 	if (!sp.contains("isStrobe"))         sp["isStrobe"]         = false;
-	if (!sp.contains("strobeFrequency"))  sp["strobeFrequency"]  = 10;
-	if (!sp.contains("strobeRatio"))      sp["strobeRatio"]      = 0.5f;
-	if (!sp.contains("strobeOnMs"))       sp["strobeOnMs"]       = 10;
-	if (!sp.contains("strobeOffMs"))      sp["strobeOffMs"]      = 90;
+	if (!sp.contains("strobeSync"))       sp["strobeSync"]       = 1;
+	if (!sp.contains("strobeRatio"))      sp["strobeRatio"]      = 1.0f;
+	if (!sp.contains("strobeDutyRatio"))  sp["strobeDutyRatio"]  = 0.5f;
 	if (!sp.contains("strobePhaseUs"))    sp["strobePhaseUs"]    = 0;
 	if (!sp.contains("strobeColorR"))     sp["strobeColorR"]     = 255;
 	if (!sp.contains("strobeColorG"))     sp["strobeColorG"]     = 255;
@@ -229,12 +228,13 @@ void ofApp::draw() {
 //--------------------------------------------------------------
 void ofApp::updateStrobe(ofEventArgs & args) {
 	auto & p = settings["presets"][currentPreset];
-	float freq  = p.value("strobeFrequency", 10);
-	float ratio = p.value("strobeRatio",     0.5f);
+	float freqRatio = p.value("strobeRatio",     1.0f);
+	float freq      = (float)targetFrequency * freqRatio;
+	float duty      = ofClamp(p.value("strobeDutyRatio", 0.5f), 0.01f, 0.99f);
 
 	float now = ofGetElapsedTimef();
-	float halfPeriod = 1.0f / (2.0f * freq);
-	float tx = halfPeriod * (isWhite ? 1.0f - ratio : ratio);
+	float period = (freq > 0.01f) ? 1.0f / freq : 1.0f;
+	float tx = period * (isWhite ? 1.0f - duty : duty);
 
 	if (now - lastToggleTime >= tx) {
 		isWhite = !isWhite;
@@ -517,6 +517,20 @@ void ofApp::rebuildWaveTable(int c) {
 				-1.f, 1.f);
 			break;
 		}
+		case 4: {
+            if (t <= 0.125) {
+                sample = 1.0;
+            }else if (t<= 0.375) {
+                sample = ofMap(t, 0.125f, 0.375f, 1.f, -1.f);
+            }else if (t<= 0.625) {
+                sample = -1.f;
+            }else if (t<= 0.875) {
+                sample = ofMap(t, 0.625f, 0.875f, -1.f, 1.f);
+            }else{
+                sample = 1.f;
+            }
+			break;
+		}
 		default:
 			sample = ofRandom(-1.f, 1.f);
 			break; // noise
@@ -594,15 +608,50 @@ void ofApp::sendStrobeState() {
 	lastOscSendTime = now;
 
 	auto & p = settings["presets"][currentPreset];
+	float freqRatio   = p.value("strobeRatio",     1.0f);
+	float strobeFreq  = (float)targetFrequency * freqRatio;
+	float dutyRatio   = ofClamp(p.value("strobeDutyRatio", 0.5f), 0.01f, 0.99f);
+	int   periodUs    = (strobeFreq > 0.01f) ? (int)(1000000.0f / strobeFreq) : 100000;
+	int   onUs        = (int)(periodUs * dutyRatio);
+	int   offUs       = periodUs - onUs;
+	int   sync        = p.value("strobeSync", 1);
+	int   r           = p.value("strobeColorR",     255);
+	int   g           = p.value("strobeColorG",     255);
+	int   b           = p.value("strobeColorB",     255);
+	int   brightness  = p.value("strobeBrightness", 200);
+
+	// snap-sync (mode 2): on parameter change, send sync=1 for exactly one packet,
+	// then revert to free-run so the Arduino phase-preserving logic takes over.
+	if (sync == 2) {
+		bool changed = (onUs != snapPrevOnUs || offUs != snapPrevOffUs ||
+		                r    != snapPrevR    || g     != snapPrevG     ||
+		                b    != snapPrevB    || brightness != snapPrevBright);
+		if (changed) {
+			snapPrevOnUs   = onUs;   snapPrevOffUs  = offUs;
+			snapPrevR      = r;      snapPrevG      = g;
+			snapPrevB      = b;      snapPrevBright = brightness;
+			snapSendSync   = true;
+		}
+		sync = snapSendSync ? 1 : 0;
+		snapSendSync = false;
+	}
+
+	float audioPhaseNorm = fmod((float)phase / glm::two_pi<float>(), 1.0f);
+	int   syncPosUs      = (int)(fmod(audioPhaseNorm * freqRatio, 1.0f) * periodUs);
+	int   phaseOffsetUs  = p.value("strobePhaseUs", 0);
+	syncPosUs = (int)(((long)syncPosUs + phaseOffsetUs) % periodUs);
+	if (syncPosUs < 0) syncPosUs += periodUs;
+
 	ofxOscMessage m;
 	m.setAddress("/strobe/state");
-	m.addIntArg(p.value("strobeOnMs",       10));
-	m.addIntArg(p.value("strobeOffMs",       90));
-	m.addIntArg(p.value("strobePhaseUs",      0));
-	m.addIntArg(p.value("strobeColorR",     255));
-	m.addIntArg(p.value("strobeColorG",     255));
-	m.addIntArg(p.value("strobeColorB",     255));
-	m.addIntArg(p.value("strobeBrightness", 200));
+	m.addIntArg(onUs);
+	m.addIntArg(offUs);
+	m.addIntArg(syncPosUs);
+	m.addIntArg(r);
+	m.addIntArg(g);
+	m.addIntArg(b);
+	m.addIntArg(brightness);
+	m.addIntArg(sync);
 	oscSender.sendMessage(m, false);
 }
 
@@ -682,15 +731,16 @@ void ofApp::drawGui() {
 		y += LINE_H;
 	}
 
-	auto vals = settings["presets"][currentPreset];
-	int strobeLength = vals["strobeOnMs"].get<int>() + vals["strobeOffMs"].get<int>();
-
-	float strobeRatio = (1000.0f/targetFrequency)/strobeLength;
+	auto & vals = settings["presets"][currentPreset];
+	float freqRatio_  = vals.value("strobeRatio",     1.0f);
+	float strobeFreq_ = (float)targetFrequency * freqRatio_;
+	float periodMs_   = (strobeFreq_ > 0.01f) ? 1000.0f / strobeFreq_ : 0.f;
+	float onOffRatio_ = vals.value("strobeDutyRatio", 0.5f);
 	ofDrawBitmapString("- STATS ---------------------",x,y);
 	y += LINE_H;
-	ofDrawBitmapString("Strobe length : " + ofToString(strobeLength),x,y);
+	ofDrawBitmapString("Strobe freq  : " + ofToString(strobeFreq_, 2) + " Hz",x,y);
 	y += LINE_H;
-	ofDrawBitmapString("Strobes per wave : " + ofToString(strobeRatio),x,y);
+	ofDrawBitmapString("Strobe period: " + ofToString(periodMs_, 2) + " ms  on:" + ofToString(periodMs_ * onOffRatio_, 2) + " off:" + ofToString(periodMs_ * (1.f - onOffRatio_), 2),x,y);
 
 	guiFbo.end();
 
@@ -726,6 +776,8 @@ void ofApp::setUiParamValue(const string & name, float val) {
 	if (name == "phaseOffset")     { phaseOffset     = ofClamp(val, phaseOffset.getMin(),    phaseOffset.getMax());    return; }
 	if (name == "waveformL")       { waveformL       = ofClamp((int)round(val), waveformL.getMin(), waveformL.getMax()); return; }
 	if (name == "waveformR")       { waveformR       = ofClamp((int)round(val), waveformR.getMin(), waveformR.getMax()); return; }
+
+	//Todo -> target frequency -> reset strobe on/off
 
 	// JSON-backed params — clamp via ui metadata, write to settings, set dirty flags
 	float minV = 0.f, maxV = 1.f;

@@ -20,13 +20,19 @@
  *   The D1 Mini will print its IP on boot — send OSC packets to that IP.
  *
  * OSC address map  (all received on UDP port 8000):
- *   /strobe/state  <int onMs> <int offMs> <int phaseMs> <int r> <int g> <int b> <int brightness>
+ *   /strobe/state  <int onUs> <int offUs> <int syncPosUs> <int r> <int g> <int b> <int brightness> <int sync>
+ *                   sync: 0=free-run  1=always sync  2=sync once on transition then free-run
  *                             - full state update, sent every 20 ms by host
  *   /strobe/status (no args)  - print settings to Serial
  *
+ * Timing architecture:
+ *   Timer1 fires every 100 µs and sets a pending-change flag when the strobe
+ *   should transition.  loop() applies the change (FastLED.show) immediately,
+ *   before processing any OSC packets, so WiFi latency never delays transitions.
+ *
  * Phase explanation:
- *   Cycle layout: [0..phase) = OFF | [phase..phase+timeOn) = ON | rest = OFF
- *   Period = timeOn + timeOff.  Phase is auto-clamped to < period.
+ *   cycleStart encodes the phase offset.  elapsed = (micros() - cycleStart) % period.
+ *   LED is ON while elapsed < timeOnUs.
  */
 
 #include <ESP8266WiFi.h>
@@ -43,42 +49,62 @@
 
 // ── Hardware ──────────────────────────────────────────────────────────────────
 #define DATA_PIN    13          // D7 on Wemos D1 Mini
-#define NUM_LEDS    15
-#define LED_TYPE    WS2811
+#define NUM_LEDS    40
+#define LED_OFFSET  0          // first LED index to use (skip this many from the start)
+#define LED_TYPE    WS2812
 #define COLOR_ORDER RGB
 
-// ── Strobe parameters ─────────────────────────────────────────────────────────
-unsigned long timeOn   = 10;      // ms  (display / OSC)
-unsigned long timeOff  = 90;      // ms  (display / OSC)
-unsigned long phaseUs  = 0;       // µs  (OSC arg 2)
+// ── Strobe parameters (all in µs) ────────────────────────────────────────────
+// Written from main loop (OSC callback), read from ISR — use volatile.
+volatile unsigned long timeOnUs  = 10000;
+volatile unsigned long timeOffUs = 90000;
+volatile unsigned long cycleStart = 0;   // micros() timestamp encoding phase
 
-// derived µs values used by the state machine
-unsigned long timeOnUs  = 10000;
-unsigned long timeOffUs = 90000;
-
-CRGB    strobeColor = CRGB::White;
+CRGB    strobeColor = CRGB::White;       // only read/written in main loop
 uint8_t brightness  = 255;
 
-// ── Internal state ────────────────────────────────────────────────────────────
-CRGB leds[NUM_LEDS];
-unsigned long cycleStart = 0;     // micros() timestamp
-bool          ledState   = false;
+// ── Pending LED change (set by ISR, consumed by loop) ────────────────────────
+volatile bool pendingChange = false;
+volatile bool pendingState  = false;
+volatile bool ledState      = false;
 
-// ─────────────────────────────────────────────────────────────────────────────
-void applyPhase() {
-  unsigned long period = timeOnUs + timeOffUs;
-  cycleStart = micros() - (period > 0 ? (phaseUs % period) : 0);
-  ledState = false;
+uint8_t lastSyncMode = 1;  // tracks previous sync value for one-shot detection
+
+// ── Timer1 ISR — fires every 100 µs ──────────────────────────────────────────
+// Determines whether the strobe should be on or off and flags a change.
+// Must NOT call FastLED or any Arduino library functions.
+void IRAM_ATTR strobeISR() {
+  unsigned long on  = timeOnUs;
+  unsigned long off = timeOffUs;
+  unsigned long period = on + off;
+
+  bool want;
+  if (period == 0) {
+    want = true;               // period==0: always on
+  } else if (on == 0) {
+    want = false;              // duty==0: always off
+  } else {
+    unsigned long elapsed = (micros() - cycleStart) % period;
+    want = (elapsed < on);
+  }
+
+  if (want != ledState) {
+    ledState      = want;
+    pendingState  = want;
+    pendingChange = true;
+  }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
 void printStatus() {
   unsigned long periodUs = timeOnUs + timeOffUs;
   Serial.println(F("---- Current Settings ----"));
   Serial.print(F("  IP       : ")); Serial.println(WiFi.localIP());
   Serial.print(F("  OSC port : ")); Serial.println(OSC_PORT);
-  Serial.print(F("  timeOn   : ")); Serial.print(timeOn);  Serial.println(F(" ms"));
-  Serial.print(F("  timeOff  : ")); Serial.print(timeOff); Serial.println(F(" ms"));
-  Serial.print(F("  period   : ")); Serial.print(timeOn + timeOff); Serial.println(F(" ms"));
+  Serial.print(F("  LEDs     : ")); Serial.print(LED_OFFSET); Serial.print(F("..")); Serial.println(NUM_LEDS - 1);
+  Serial.print(F("  timeOn   : ")); Serial.print(timeOnUs);  Serial.println(F(" us"));
+  Serial.print(F("  timeOff  : ")); Serial.print(timeOffUs); Serial.println(F(" us"));
+  Serial.print(F("  period   : ")); Serial.print(periodUs / 1000); Serial.println(F(" ms"));
   if (periodUs > 0) {
     Serial.print(F("  freq     : "));
     Serial.print(1000000.0f / (float)periodUs, 2);
@@ -87,7 +113,6 @@ void printStatus() {
     Serial.print((float)timeOnUs / (float)periodUs * 100.0f, 1);
     Serial.println(F(" %"));
   }
-  Serial.print(F("  phase    : ")); Serial.print(phaseUs); Serial.println(F(" us"));
   Serial.print(F("  color    : R:")); Serial.print(strobeColor.r);
   Serial.print(F(" G:")); Serial.print(strobeColor.g);
   Serial.print(F(" B:")); Serial.println(strobeColor.b);
@@ -97,24 +122,40 @@ void printStatus() {
 
 // ── OSC callbacks ─────────────────────────────────────────────────────────────
 
-// /strobe/state  onMs offMs phaseMs r g b brightness
+// /strobe/state  onUs offUs syncPosUs r g b brightness sync
 void oscState(OscMessage& msg) {
   if (msg.size() < 7) return;
 
-  unsigned long newOn    = (unsigned long)max(0, msg.arg<int>(0));
-  unsigned long newOff   = (unsigned long)max(0, msg.arg<int>(1));
-  unsigned long newPhaseUs = (unsigned long)max(0, msg.arg<int>(2));
+  unsigned long newOnUs   = (unsigned long)max(0, msg.arg<int>(0));
+  unsigned long newOffUs  = (unsigned long)max(0, msg.arg<int>(1));
+  unsigned long syncPosUs = (unsigned long)max(0, msg.arg<int>(2));
   int r = constrain(msg.arg<int>(3), 0, 255);
   int g = constrain(msg.arg<int>(4), 0, 255);
   int b = constrain(msg.arg<int>(5), 0, 255);
   uint8_t newBright = (uint8_t)constrain(msg.arg<int>(6), 0, 255);
-  bool timingChanged = (newOn != timeOn || newOff != timeOff || newPhaseUs != phaseUs);
+  uint8_t syncMode  = (msg.size() < 8) ? 1 : (uint8_t)constrain(msg.arg<int>(7), 0, 2);
 
-  timeOn    = newOn;
-  timeOff   = newOff;
-  timeOnUs  = newOn  * 1000UL;
-  timeOffUs = newOff * 1000UL;
-  phaseUs   = newPhaseUs;
+  // sync=1: always sync  sync=0: never sync  sync=2: handled by host (arrives as 0 or 1)
+  bool doSync = (syncMode == 1) || (syncMode == 2 && lastSyncMode != 2);
+
+  unsigned long oldPeriod = timeOnUs + timeOffUs;
+  unsigned long newPeriod = newOnUs + newOffUs;
+
+  // Update timing — ISR reads these, so write atomically where possible.
+  // On ESP8266 32-bit writes are atomic; accept a one-cycle glitch on update.
+  timeOnUs  = newOnUs;
+  timeOffUs = newOffUs;
+
+  if (doSync) {
+    cycleStart = micros() - (newPeriod > 0 ? syncPosUs % newPeriod : 0);
+  } else if (newPeriod != oldPeriod && oldPeriod > 0 && newPeriod > 0) {
+    // Period changed without a sync command: preserve the current phase fraction
+    // so the strobe continues smoothly at the new rate instead of restarting.
+    unsigned long now     = micros();
+    unsigned long elapsed = (now - cycleStart) % oldPeriod;
+    cycleStart = now - (unsigned long)((uint64_t)elapsed * newPeriod / oldPeriod);
+  }
+  lastSyncMode = syncMode;
 
   strobeColor = CRGB(r, g, b);
 
@@ -122,14 +163,14 @@ void oscState(OscMessage& msg) {
     brightness = newBright;
     FastLED.setBrightness(brightness);
   }
-
-  if (timingChanged) applyPhase();
 }
 
 void oscStatus(OscMessage& msg) {
   (void)msg;
   printStatus();
 }
+
+CRGB leds[NUM_LEDS];
 
 // ─────────────────────────────────────────────────────────────────────────────
 void setup() {
@@ -158,45 +199,32 @@ void setup() {
   FastLED.setBrightness(brightness);
   FastLED.clear(true);
 
-  applyPhase();
+  cycleStart = micros();
+
+  // Timer1: TIM_DIV16 → 80 MHz / 16 = 5 MHz tick (200 ns/tick)
+  // 500 ticks × 200 ns = 100 µs per interrupt
+  timer1_attachInterrupt(strobeISR);
+  timer1_enable(TIM_DIV16, TIM_EDGE, TIM_LOOP);
+  timer1_write(500);
+
   printStatus();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 void loop() {
-  // Handle incoming OSC packets
-  OscWiFi.update();
-
-  // Strobe state machine — all timing in µs for 100 µs phase resolution
-  unsigned long now    = micros();
-  unsigned long period = timeOnUs + timeOffUs;
-
-  if (period == 0) {
-    fill_solid(leds, NUM_LEDS, strobeColor);
-    FastLED.show();
-    return;
-  }
-
-  unsigned long elapsed      = (now - cycleStart) % period;
-  unsigned long clampedPhase = phaseUs % period;
-  bool shouldBeOn;
-
-  if (timeOnUs == 0) {
-    shouldBeOn = false;
-  } else if (clampedPhase + timeOnUs <= period) {
-    shouldBeOn = (elapsed >= clampedPhase) && (elapsed < clampedPhase + timeOnUs);
-  } else {
-    unsigned long wrap = (clampedPhase + timeOnUs) - period;
-    shouldBeOn = (elapsed >= clampedPhase) || (elapsed < wrap);
-  }
-
-  if (shouldBeOn != ledState) {
-    ledState = shouldBeOn;
-    if (ledState) {
-      fill_solid(leds, NUM_LEDS, strobeColor);
+  // Apply any pending LED state change immediately — before OSC processing
+  // so WiFi latency never delays a strobe transition.
+  if (pendingChange) {
+    bool state = pendingState;   // snapshot volatile
+    pendingChange = false;
+    if (state) {
+      fill_solid(leds + LED_OFFSET, NUM_LEDS - LED_OFFSET, strobeColor);
     } else {
-      FastLED.clear();
+      fill_solid(leds + LED_OFFSET, NUM_LEDS - LED_OFFSET, CRGB::Black);
     }
     FastLED.show();
   }
+
+  // Handle incoming OSC packets (can take 1–5 ms; strobe timing is unaffected)
+  OscWiFi.update();
 }

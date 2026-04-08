@@ -79,6 +79,15 @@ class ofApp : public ofBaseApp{
 	void connectOsc();
 	void sendStrobeState();
 
+	// snap-sync (mode 2) change detection
+	int   snapPrevOnUs   = -1;
+	int   snapPrevOffUs  = -1;
+	int   snapPrevR      = -1;
+	int   snapPrevG      = -1;
+	int   snapPrevB      = -1;
+	int   snapPrevBright = -1;
+	bool  snapSendSync   = false; // send sync=1 for exactly one packet on next change
+
 	// bezier polylines
 	struct DraggablePoint {
 		glm::vec2 pos;
