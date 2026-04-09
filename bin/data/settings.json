@@ -11,6 +11,7 @@
       "strobePhaseUs": 94000,
       "strobeRatio": 1.0,
       "strobeSync": 0,
+      "volLoopSec": 4.0,
       "targetFrequency": 20.0,
       "volumeL": 1.0,
       "volumeR": 1.0,
@@ -75,6 +76,16 @@
       "step": 1,
       "stepMax": 1,
       "type": "int"
+    },
+    { "name": "vol env", "type": "border" },
+    {
+      "default": 4.0,
+      "max": 60.0,
+      "min": 0.1,
+      "name": "volLoopSec",
+      "step": 0.1,
+      "stepMax": 1.0,
+      "type": "float"
     },
     { "name": "strobe", "type": "border" },
     {

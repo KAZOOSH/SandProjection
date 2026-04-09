@@ -96,14 +96,25 @@ class ofApp : public ofBaseApp{
 		float radius = 8.0f;
 	};
 
-	static const int N_BEZIER_PTS = 5;
+	static const int   N_BEZIER_PTS    = 5;
 	static const float BEZIER_Y_RANGE;
-	static const int WAVE_TABLE_SIZE = 4096;
+	static const int   WAVE_TABLE_SIZE  = 4096;
+	static const float VOL_BEZIER_H;   // height of the volume envelope strip in pixels
 
 	DraggablePoint bezierPts[2][N_BEZIER_PTS];
 	ofPolyline bezierLines[2];
 	float bezierCenterY[2];
 	float waveTable[2][WAVE_TABLE_SIZE]; // precomputed waveform, safe to read from audio thread
+
+	// volume envelope bezier (looped over wall-clock time)
+	DraggablePoint volBezierPts[N_BEZIER_PTS];
+	ofPolyline     volBezierLine;
+	float          volBezierCenterY = 0.f;
+	float          volLoopPhase     = 0.f;  // [0,1], current normalized position in loop
+	float          volumeModulator  = 1.0f; // written main thread, read audio thread
+
+	void rebuildVolBezierLine();
+	void drawVolBezierLine();
 
 	ofVec2f waveVisDimensions = ofVec2f(1500,300);
 	ofVec2f waveVisPosition = ofVec2f(1200,100);
