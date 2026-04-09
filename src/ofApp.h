@@ -97,17 +97,17 @@ class ofApp : public ofBaseApp{
 	float bezierCenterY[2];
 	float waveTable[2][WAVE_TABLE_SIZE]; // precomputed waveform, safe to read from audio thread
 
-	// volume envelope bezier (looped over wall-clock time)
-	DraggablePoint volBezierPts[N_BEZIER_PTS];
-	ofPolyline     volBezierLine;
-	float          volBezierCenterY = 0.f;
-	float          volLoopPhase     = 0.f;  // [0,1], current normalized position in loop
-	float          volLoopStartTime = 0.f;  // wall-clock anchor for the loop
-	float          volLoopSecPrev   = 4.f;  // last known loop duration, to detect changes
-	float          volumeModulator  = 1.0f; // written main thread, read audio thread
+	// volume envelope — one per channel (0=L, 1=R), looped over wall-clock time
+	DraggablePoint volBezierPts[2][N_BEZIER_PTS];
+	ofPolyline     volBezierLines[2];
+	float          volBezierCenterY[2] = {};
+	float          volLoopPhase[2]     = {};     // [0,1] current position in loop
+	float          volLoopStartTime[2] = {};     // wall-clock anchor
+	float          volLoopSecPrev[2]   = {4.f, 4.f};
+	float          volumeModulator[2]  = {1.f, 1.f}; // written main thread, read audio thread
 
-	void rebuildVolBezierLine();
-	void drawVolBezierLine();
+	void rebuildVolBezierLine(int c);
+	void drawVolBezierLine(int c);
 
 	ofVec2f waveVisDimensions = ofVec2f(1500,300);
 	ofVec2f waveVisPosition = ofVec2f(1200,100);

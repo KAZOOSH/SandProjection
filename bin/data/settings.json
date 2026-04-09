@@ -11,7 +11,10 @@
       "strobePhaseUs": 94000,
       "strobeRatio": 1.0,
       "strobeSync": 0,
-      "volLoopSec": 4.0,
+      "volLoopSecL": 4.0,
+      "volLoopSecR": 4.0,
+      "volWaveformL": 3,
+      "volWaveformR": 3,
       "targetFrequency": 20.0,
       "volumeL": 1.0,
       "volumeR": 1.0,
@@ -79,10 +82,37 @@
     },
     { "name": "vol env", "type": "border" },
     {
+      "default": 3,
+      "max": 4,
+      "min": 0,
+      "name": "volWaveformL",
+      "step": 1,
+      "stepMax": 1,
+      "type": "int"
+    },
+    {
       "default": 4.0,
       "max": 60.0,
       "min": 0.1,
-      "name": "volLoopSec",
+      "name": "volLoopSecL",
+      "step": 0.1,
+      "stepMax": 1.0,
+      "type": "float"
+    },
+    {
+      "default": 3,
+      "max": 4,
+      "min": 0,
+      "name": "volWaveformR",
+      "step": 1,
+      "stepMax": 1,
+      "type": "int"
+    },
+    {
+      "default": 4.0,
+      "max": 60.0,
+      "min": 0.1,
+      "name": "volLoopSecR",
       "step": 0.1,
       "stepMax": 1.0,
       "type": "float"

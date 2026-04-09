@@ -36,7 +36,10 @@ void ofApp::setup() {
 	if (!sp.contains("strobeColorG"))     sp["strobeColorG"]     = 255;
 	if (!sp.contains("strobeColorB"))     sp["strobeColorB"]     = 255;
 	if (!sp.contains("strobeBrightness")) sp["strobeBrightness"] = 200;
-	if (!sp.contains("volLoopSec"))       sp["volLoopSec"]       = 4.0f;
+	if (!sp.contains("volLoopSecL"))      sp["volLoopSecL"]      = 4.0f;
+	if (!sp.contains("volLoopSecR"))      sp["volLoopSecR"]      = 4.0f;
+	if (!sp.contains("volWaveformL"))     sp["volWaveformL"]     = 3;
+	if (!sp.contains("volWaveformR"))     sp["volWaveformR"]     = 3;
 
 	targetFrequency.addListener(this, &ofApp::frequencyChanged);
 	waveformL.addListener(this, &ofApp::waveformLChanged);
@@ -58,13 +61,15 @@ void ofApp::setup() {
 	rebuildWaveTable(0);
 	rebuildWaveTable(1);
 
-	// init volume envelope bezier — drawn below the waveform strip
-	volBezierCenterY = rVis * 2.f + 20.f + VOL_BEZIER_H * 0.5f;
-	for (int i = 0; i < N_BEZIER_PTS; i++) {
-		volBezierPts[i].pos.x = (w / (N_BEZIER_PTS - 1)) * i;
-		volBezierPts[i].pos.y = volBezierCenterY; // start flat at center (50% volume)
+	// init volume envelope beziers — L and R strips stacked below waveform area
+	for (int c = 0; c < 2; c++) {
+		volBezierCenterY[c] = rVis * 2.f + 20.f + (VOL_BEZIER_H + 10.f) * c + VOL_BEZIER_H * 0.5f;
+		for (int i = 0; i < N_BEZIER_PTS; i++) {
+			volBezierPts[c][i].pos.x = (w / (N_BEZIER_PTS - 1)) * i;
+			volBezierPts[c][i].pos.y = volBezierCenterY[c]; // flat = 50% volume
+		}
+		rebuildVolBezierLine(c);
 	}
-	rebuildVolBezierLine();
 
 	soundStream.printDeviceList();
 
@@ -95,23 +100,37 @@ void ofApp::update() {
     ofSetWindowTitle(ofToString(ofGetFrameRate()));
     sendStrobeState();
 
-    // advance volume envelope loop and sample the bezier
-    float loopSec = settings["presets"][currentPreset].value("volLoopSec", 4.0f);
+    // advance volume envelope loops and compute modulators for L and R
+    auto & vp = settings["presets"][currentPreset];
+    const string loopSecKeys[2]  = { "volLoopSecL",  "volLoopSecR"  };
+    const string waveformKeys[2] = { "volWaveformL", "volWaveformR" };
     float now = ofGetElapsedTimef();
-    if (loopSec > 0.f) {
-        if (loopSec != volLoopSecPrev) {
-            // preserve current phase fraction in the new period to avoid a jump
-            volLoopStartTime = now - volLoopPhase * loopSec;
-            volLoopSecPrev   = loopSec;
+    for (int c = 0; c < 2; c++) {
+        float loopSec = vp.value(loopSecKeys[c], 4.0f);
+        if (loopSec > 0.f) {
+            if (loopSec != volLoopSecPrev[c]) {
+                volLoopStartTime[c] = now - volLoopPhase[c] * loopSec;
+                volLoopSecPrev[c]   = loopSec;
+            }
+            volLoopPhase[c] = fmod(now - volLoopStartTime[c], loopSec) / loopSec;
         }
-        volLoopPhase = fmod(now - volLoopStartTime, loopSec) / loopSec;
-    }
-    if (!volBezierLine.getVertices().empty()) {
-        glm::vec3 pt  = volBezierLine.getPointAtPercent(volLoopPhase);
-        float halfH   = VOL_BEZIER_H * 0.5f - 5.f;
-        volumeModulator = ofClamp(
-            ofMap(pt.y, volBezierCenterY + halfH, volBezierCenterY - halfH, 0.f, 1.f),
-            0.f, 1.f);
+        float t  = volLoopPhase[c];
+        int   wf = vp.value(waveformKeys[c], 3);
+        float sample = 1.f;
+        switch (wf) {
+        case 0: sample = 0.5f + 0.5f * sinf(t * glm::two_pi<float>()); break;
+        case 1: sample = (t < 0.5f) ? 1.f : 0.f; break;
+        case 2: sample = t; break;
+        case 3:
+            if (!volBezierLines[c].getVertices().empty()) {
+                glm::vec3 pt = volBezierLines[c].getPointAtPercent(t);
+                float halfH  = VOL_BEZIER_H * 0.5f - 5.f;
+                sample = ofClamp(ofMap(pt.y, volBezierCenterY[c] + halfH, volBezierCenterY[c] - halfH, 0.f, 1.f), 0.f, 1.f);
+            }
+            break;
+        case 4: sample = 1.f - fabsf(t * 2.f - 1.f); break; // triangle
+        }
+        volumeModulator[c] = sample;
     }
 }
 
@@ -174,15 +193,43 @@ void ofApp::draw() {
 		}
 	}
 
-	// volume envelope strip
+	// volume envelope strips — L and R
 	{
-		float stripY = volBezierCenterY - VOL_BEZIER_H * 0.5f;
-		ofSetColor(200);
-		ofNoFill();
-		ofDrawRectangle(0, stripY, wWave, VOL_BEZIER_H);
-		ofSetColor(120);
-		ofDrawRectangle(volLoopPhase * wWave, stripY, 1, VOL_BEZIER_H);
-		drawVolBezierLine();
+		const string wfKeys[2] = { "volWaveformL", "volWaveformR" };
+		for (int c = 0; c < 2; c++) {
+			float stripY = volBezierCenterY[c] - VOL_BEZIER_H * 0.5f;
+			float halfH  = VOL_BEZIER_H * 0.5f - 5.f;
+			int   wf     = settings["presets"][currentPreset].value(wfKeys[c], 3);
+
+			ofSetColor(200);
+			ofNoFill();
+			ofDrawRectangle(0, stripY, wWave, VOL_BEZIER_H);
+			ofSetColor(120);
+			ofDrawRectangle(volLoopPhase[c] * wWave, stripY, 1, VOL_BEZIER_H);
+
+			if (wf == 3) {
+				drawVolBezierLine(c);
+			} else {
+				// draw the waveform shape in the strip
+				ofSetColor(255, 200, 50);
+				for (int x = 1; x < (int)wWave; x++) {
+					float t0 = (float)(x - 1) / wWave;
+					float t1 = (float)x       / wWave;
+					auto wfVal = [&](float t) -> float {
+						switch (wf) {
+						case 0: return 0.5f + 0.5f * sinf(t * glm::two_pi<float>());
+						case 1: return (t < 0.5f) ? 1.f : 0.f;
+						case 2: return t;
+						case 4: return 1.f - fabsf(t * 2.f - 1.f);
+						default: return 1.f;
+						}
+					};
+					float y0 = ofMap(wfVal(t0), 0.f, 1.f, volBezierCenterY[c] + halfH, volBezierCenterY[c] - halfH);
+					float y1 = ofMap(wfVal(t1), 0.f, 1.f, volBezierCenterY[c] + halfH, volBezierCenterY[c] - halfH);
+					ofDrawLine(x - 1, y0, x, y1);
+				}
+			}
+		}
 	}
 
 	// draw shape
@@ -325,10 +372,11 @@ void ofApp::mouseMoved(int x, int y) {
 			auto & p = bezierPts[c][i];
 			p.bOver = glm::distance(p.pos + waveVisPosition, glm::vec2(x, y)) < p.radius;
 		}
-	for (int i = 0; i < N_BEZIER_PTS; i++) {
-		auto & p = volBezierPts[i];
-		p.bOver = glm::distance(p.pos + waveVisPosition, glm::vec2(x, y)) < p.radius;
-	}
+	for (int c = 0; c < 2; c++)
+		for (int i = 0; i < N_BEZIER_PTS; i++) {
+			auto & p = volBezierPts[c][i];
+			p.bOver = glm::distance(p.pos + waveVisPosition, glm::vec2(x, y)) < p.radius;
+		}
 }
 
 //--------------------------------------------------------------
@@ -351,24 +399,26 @@ void ofApp::mouseDragged(int x, int y, int button) {
 		}
 	if (movedWave) rebuildBezierLines();
 
-	bool movedVol = false;
 	float volHalfH = VOL_BEZIER_H * 0.5f - 5.f;
-	for (int i = 0; i < N_BEZIER_PTS; i++) {
-		auto & p = volBezierPts[i];
-		if (p.bBeingDragged) {
-			float clampedY = ofClamp(y,
-				volBezierCenterY - volHalfH + waveVisPosition.y,
-				volBezierCenterY + volHalfH + waveVisPosition.y);
-			if (i == 0) {
-				p.pos.y = clampedY - waveVisPosition.y;
-				volBezierPts[4].pos.y = clampedY - waveVisPosition.y;
-			} else {
-				p.pos = { (float)x - waveVisPosition.x, clampedY - waveVisPosition.y };
+	for (int c = 0; c < 2; c++) {
+		bool movedVol = false;
+		for (int i = 0; i < N_BEZIER_PTS; i++) {
+			auto & p = volBezierPts[c][i];
+			if (p.bBeingDragged) {
+				float clampedY = ofClamp(y,
+					volBezierCenterY[c] - volHalfH + waveVisPosition.y,
+					volBezierCenterY[c] + volHalfH + waveVisPosition.y);
+				if (i == 0) {
+					p.pos.y = clampedY - waveVisPosition.y;
+					volBezierPts[c][4].pos.y = clampedY - waveVisPosition.y;
+				} else {
+					p.pos = { (float)x - waveVisPosition.x, clampedY - waveVisPosition.y };
+				}
+				movedVol = true;
 			}
-			movedVol = true;
 		}
+		if (movedVol) rebuildVolBezierLine(c);
 	}
-	if (movedVol) rebuildVolBezierLine();
 }
 
 //--------------------------------------------------------------
@@ -383,14 +433,15 @@ void ofApp::mousePressed(int x, int y, int button) {
 				hitPoint = true;
 			}
 		}
-	for (int i = 0; i < N_BEZIER_PTS; i++) {
-		if (i == 4) continue;
-		auto & p = volBezierPts[i];
-		if (glm::distance(p.pos + waveVisPosition, glm::vec2(x, y)) < p.radius) {
-			p.bBeingDragged = true;
-			hitPoint = true;
+	for (int c = 0; c < 2; c++)
+		for (int i = 0; i < N_BEZIER_PTS; i++) {
+			if (i == 4) continue;
+			auto & p = volBezierPts[c][i];
+			if (glm::distance(p.pos + waveVisPosition, glm::vec2(x, y)) < p.radius) {
+				p.bBeingDragged = true;
+				hitPoint = true;
+			}
 		}
-	}
 }
 
 //--------------------------------------------------------------
@@ -398,8 +449,9 @@ void ofApp::mouseReleased(int x, int y, int button) {
 	for (int c = 0; c < 2; c++)
 		for (int i = 0; i < N_BEZIER_PTS; i++)
 			bezierPts[c][i].bBeingDragged = false;
-	for (int i = 0; i < N_BEZIER_PTS; i++)
-		volBezierPts[i].bBeingDragged = false;
+	for (int c = 0; c < 2; c++)
+		for (int i = 0; i < N_BEZIER_PTS; i++)
+			volBezierPts[c][i].bBeingDragged = false;
 }
 
 //--------------------------------------------------------------
@@ -431,8 +483,9 @@ void ofApp::waveformRChanged(int & val) {
 
 //--------------------------------------------------------------
 void ofApp::audioOut(ofSoundBuffer & buffer) {
-	float vL   = volumeL, vR = volumeR;
-	float vMod = volumeModulator; // snapshot — written by main thread, safe to read here
+	float vL    = volumeL, vR = volumeR;
+	float vModL = volumeModulator[0]; // snapshot — written by main thread, safe to read here
+	float vModR = volumeModulator[1];
 	float offset = phaseOffset;
 	phaseAdder = 0.95f * phaseAdder + 0.05f * phaseAdderTarget;
 
@@ -447,8 +500,8 @@ void ofApp::audioOut(ofSoundBuffer & buffer) {
 		int idx = (int)(phase / glm::two_pi<float>() * WAVE_TABLE_SIZE) % WAVE_TABLE_SIZE;
 		int idxR = (idx + offsetIdx + WAVE_TABLE_SIZE) % WAVE_TABLE_SIZE;
 
-		lAudio[i] = buffer[i * buffer.getNumChannels()]     = waveTable[0][idx]  * vL * vMod;
-		rAudio[i] = buffer[i * buffer.getNumChannels() + 1] = waveTable[1][idxR] * vR * vMod;
+		lAudio[i] = buffer[i * buffer.getNumChannels()]     = waveTable[0][idx]  * vL * vModL;
+		rAudio[i] = buffer[i * buffer.getNumChannels() + 1] = waveTable[1][idxR] * vR * vModR;
 		lAudioPos = idx;
 		rAudioPos = idxR;
 	}
@@ -632,22 +685,22 @@ void ofApp::drawBezierLine(int channel) {
 }
 
 //--------------------------------------------------------------
-void ofApp::rebuildVolBezierLine() {
-	auto & p = volBezierPts;
-	volBezierLine.clear();
-	volBezierLine.addVertex(p[0].pos.x, p[0].pos.y);
-	volBezierLine.bezierTo(p[1].pos.x, p[1].pos.y, p[1].pos.x, p[1].pos.y, p[2].pos.x, p[2].pos.y);
-	volBezierLine.bezierTo(p[3].pos.x, p[3].pos.y, p[3].pos.x, p[3].pos.y, p[4].pos.x, p[4].pos.y);
+void ofApp::rebuildVolBezierLine(int c) {
+	auto & p = volBezierPts[c];
+	volBezierLines[c].clear();
+	volBezierLines[c].addVertex(p[0].pos.x, p[0].pos.y);
+	volBezierLines[c].bezierTo(p[1].pos.x, p[1].pos.y, p[1].pos.x, p[1].pos.y, p[2].pos.x, p[2].pos.y);
+	volBezierLines[c].bezierTo(p[3].pos.x, p[3].pos.y, p[3].pos.x, p[3].pos.y, p[4].pos.x, p[4].pos.y);
 }
 
 //--------------------------------------------------------------
-void ofApp::drawVolBezierLine() {
-	auto & p = volBezierPts;
+void ofApp::drawVolBezierLine(int c) {
+	auto & p = volBezierPts[c];
 	float wWave = waveVisDimensions.x - waveVisDimensions.y;
 
 	// 50% volume guide line
 	ofSetColor(80);
-	ofDrawLine(0, volBezierCenterY, wWave, volBezierCenterY);
+	ofDrawLine(0, volBezierCenterY[c], wWave, volBezierCenterY[c]);
 
 	// handle lines
 	ofSetColor(160);
@@ -659,7 +712,7 @@ void ofApp::drawVolBezierLine() {
 
 	// curve (gold to distinguish from waveform beziers)
 	ofSetColor(255, 200, 50);
-	volBezierLine.draw();
+	volBezierLines[c].draw();
 
 	// control points
 	for (int i = 0; i < N_BEZIER_PTS; i++) {
