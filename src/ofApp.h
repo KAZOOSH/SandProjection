@@ -34,10 +34,6 @@ class ofApp : public ofBaseApp{
 		void waveformLChanged(int & val);
 		void waveformRChanged(int & val);
 
-		// strobe window event callbacks
-		void drawStrobe(ofEventArgs & args);
-		void updateStrobe(ofEventArgs & args);
-
 		ofSoundStream soundStream;
 
 		int		sampleRate;
@@ -51,11 +47,6 @@ class ofApp : public ofBaseApp{
 		float 	phase;
 		float 	phaseAdder;
 		float 	phaseAdderTarget;
-
-		//------------------- strobe
-		bool	isWhite;
-		int color = 0;
-		float	lastToggleTime;
 
 		//------------------- parameters (audio thread — must stay ofParameter)
 		ofParameter<float> volumeL;
@@ -111,6 +102,8 @@ class ofApp : public ofBaseApp{
 	ofPolyline     volBezierLine;
 	float          volBezierCenterY = 0.f;
 	float          volLoopPhase     = 0.f;  // [0,1], current normalized position in loop
+	float          volLoopStartTime = 0.f;  // wall-clock anchor for the loop
+	float          volLoopSecPrev   = 4.f;  // last known loop duration, to detect changes
 	float          volumeModulator  = 1.0f; // written main thread, read audio thread
 
 	void rebuildVolBezierLine();

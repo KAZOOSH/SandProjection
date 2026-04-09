@@ -15,8 +15,6 @@ void ofApp::setup() {
 	phase = 0;
 	phaseAdder = 0.0f;
 	phaseAdderTarget = 0.0f;
-	isWhite = false;
-	lastToggleTime = ofGetElapsedTimef();
 
 	lAudio.assign(bufferSize, 0.0);
 	rAudio.assign(bufferSize, 0.0);
@@ -30,7 +28,6 @@ void ofApp::setup() {
 
 	// init JSON defaults for params stored directly in settings
 	auto & sp = settings["presets"]["default"];
-	if (!sp.contains("isStrobe"))         sp["isStrobe"]         = false;
 	if (!sp.contains("strobeSync"))       sp["strobeSync"]       = 1;
 	if (!sp.contains("strobeRatio"))      sp["strobeRatio"]      = 1.0f;
 	if (!sp.contains("strobeDutyRatio"))  sp["strobeDutyRatio"]  = 0.5f;
@@ -100,8 +97,15 @@ void ofApp::update() {
 
     // advance volume envelope loop and sample the bezier
     float loopSec = settings["presets"][currentPreset].value("volLoopSec", 4.0f);
-    if (loopSec > 0.f)
-        volLoopPhase = fmod(ofGetElapsedTimef(), loopSec) / loopSec;
+    float now = ofGetElapsedTimef();
+    if (loopSec > 0.f) {
+        if (loopSec != volLoopSecPrev) {
+            // preserve current phase fraction in the new period to avoid a jump
+            volLoopStartTime = now - volLoopPhase * loopSec;
+            volLoopSecPrev   = loopSec;
+        }
+        volLoopPhase = fmod(now - volLoopStartTime, loopSec) / loopSec;
+    }
     if (!volBezierLine.getVertices().empty()) {
         glm::vec3 pt  = volBezierLine.getPointAtPercent(volLoopPhase);
         float halfH   = VOL_BEZIER_H * 0.5f - 5.f;
@@ -257,35 +261,6 @@ void ofApp::draw() {
 	drawGui();
 }
 
-//--------------------------------------------------------------
-void ofApp::updateStrobe(ofEventArgs & args) {
-	auto & p = settings["presets"][currentPreset];
-	float freqRatio = p.value("strobeRatio",     1.0f);
-	float freq      = (float)targetFrequency * freqRatio;
-	float duty      = ofClamp(p.value("strobeDutyRatio", 0.5f), 0.01f, 0.99f);
-
-	float now = ofGetElapsedTimef();
-	float period = (freq > 0.01f) ? 1.0f / freq : 1.0f;
-	float tx = period * (isWhite ? 1.0f - duty : duty);
-
-	if (now - lastToggleTime >= tx) {
-		isWhite = !isWhite;
-		lastToggleTime = now;
-		if (isWhite) color = (color + 1) % 2;
-	}
-}
-
-//--------------------------------------------------------------
-void ofApp::drawStrobe(ofEventArgs & args) {
-	if (settings["presets"][currentPreset].value("isStrobe", false)) {
-		if (isWhite) ofClear(0, 255, 0);
-		else         ofClear(0);
-	}
-
-
-	//ofSetColor(0);
-	//ofDrawCircle(ofGetWidth()*0.5,sin(ofGetElapsedTimeMillis()*0.04)*ofGetHeight(),500);
-}
 
 //--------------------------------------------------------------
 void ofApp::keyPressed(int key) {
