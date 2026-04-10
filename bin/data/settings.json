@@ -12,6 +12,22 @@
       "strobeRatio": 1.0,
       "strobeSync": 0,
       "freqMultiplierR": 1.0,
+      "modLfo0Type": 0,
+      "modLfo0Rate": 1.0,
+      "modLfo0Static": 1.0,
+      "modLfo1Type": 0,
+      "modLfo1Rate": 1.0,
+      "modLfo1Static": 1.0,
+      "modLfo2Type": 0,
+      "modLfo2Rate": 1.0,
+      "modLfo2Static": 1.0,
+      "modLfo3Type": 0,
+      "modLfo3Rate": 1.0,
+      "modLfo3Static": 1.0,
+      "modRoutes": [
+        { "lfo": 0, "target": "volumeL", "depth": 0.4, "multiply": true }
+      ],
+      "oscInputs": [],
       "volEnvMaxL": 1.0,
       "volEnvMaxR": 1.0,
       "volEnvMinL": 0.0,
@@ -27,6 +43,7 @@
       "waveformR": 0
     }
   },
+  "oscReceiver": { "port": 9000 },
   "strobe": { "ip": "192.168.178.21", "port": 8000 },
   "ui": [
     { "name": "preset", "type": "preset" },
@@ -168,6 +185,118 @@
       "step": 0.1,
       "stepMax": 1.0,
       "type": "float"
+    },
+    { "name": "mod lfo 0", "type": "border" },
+    {
+      "name": "modLfo0Type",
+      "type": "int",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "stepMax": 1,
+      "default": 0
+    },
+    {
+      "name": "modLfo0Rate",
+      "type": "float",
+      "min": 0.01,
+      "max": 20.0,
+      "step": 0.01,
+      "stepMax": 0.5,
+      "default": 1.0
+    },
+    {
+      "name": "modLfo0Static",
+      "type": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01,
+      "stepMax": 0.1,
+      "default": 1.0
+    },
+    { "name": "mod lfo 1", "type": "border" },
+    {
+      "name": "modLfo1Type",
+      "type": "int",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "stepMax": 1,
+      "default": 0
+    },
+    {
+      "name": "modLfo1Rate",
+      "type": "float",
+      "min": 0.01,
+      "max": 20.0,
+      "step": 0.01,
+      "stepMax": 0.5,
+      "default": 1.0
+    },
+    {
+      "name": "modLfo1Static",
+      "type": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01,
+      "stepMax": 0.1,
+      "default": 1.0
+    },
+    { "name": "mod lfo 2", "type": "border" },
+    {
+      "name": "modLfo2Type",
+      "type": "int",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "stepMax": 1,
+      "default": 0
+    },
+    {
+      "name": "modLfo2Rate",
+      "type": "float",
+      "min": 0.01,
+      "max": 20.0,
+      "step": 0.01,
+      "stepMax": 0.5,
+      "default": 1.0
+    },
+    {
+      "name": "modLfo2Static",
+      "type": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01,
+      "stepMax": 0.1,
+      "default": 1.0
+    },
+    { "name": "mod lfo 3", "type": "border" },
+    {
+      "name": "modLfo3Type",
+      "type": "int",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "stepMax": 1,
+      "default": 0
+    },
+    {
+      "name": "modLfo3Rate",
+      "type": "float",
+      "min": 0.01,
+      "max": 20.0,
+      "step": 0.01,
+      "stepMax": 0.5,
+      "default": 1.0
+    },
+    {
+      "name": "modLfo3Static",
+      "type": "float",
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.01,
+      "stepMax": 0.1,
+      "default": 1.0
     },
     { "name": "strobe", "type": "border" },
     {

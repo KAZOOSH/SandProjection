@@ -45,6 +45,14 @@ void ofApp::setup() {
 	if (!sp.contains("volEnvMaxL"))       sp["volEnvMaxL"]       = 1.0f;
 	if (!sp.contains("volEnvMinR"))       sp["volEnvMinR"]       = 0.0f;
 	if (!sp.contains("volEnvMaxR"))       sp["volEnvMaxR"]       = 1.0f;
+	for (int i = 0; i < N_MOD_LFOS; i++) {
+		string px = "modLfo" + ofToString(i);
+		if (!sp.contains(px + "Type"))   sp[px + "Type"]   = 0;
+		if (!sp.contains(px + "Rate"))   sp[px + "Rate"]   = 1.0f;
+		if (!sp.contains(px + "Static")) sp[px + "Static"] = 1.0f;
+	}
+	if (!sp.contains("modRoutes"))  sp["modRoutes"]  = ofJson::array();
+	if (!sp.contains("oscInputs"))  sp["oscInputs"]  = ofJson::array();
 
 	targetFrequency.addListener(this, &ofApp::frequencyChanged);
 	waveformL.addListener(this, &ofApp::waveformLChanged);
@@ -95,9 +103,11 @@ void ofApp::setup() {
 	soundStream.setup(settings);
 
 	guiFbo.allocate(700, 400, GL_RGBA);
+	modPanelFbo.allocate(700, 320, GL_RGBA);
 
 	loadSettings();
 	connectOsc();
+	connectOscReceiver();
 }
 
 //--------------------------------------------------------------
@@ -146,6 +156,100 @@ void ofApp::update() {
         float envMax = vp.value(maxKeys[c], 1.f);
         volumeModulator[c] = ofMap(sample, 0.f, 1.f, envMin, envMax);
     }
+
+    // ── Mod LFOs ─────────────────────────────────────────────────────────────
+    float dt = ofClamp(now - lastFrameTime, 0.f, 0.05f);
+    lastFrameTime = now;
+
+    for (int i = 0; i < N_MOD_LFOS; i++) {
+        string px = "modLfo" + ofToString(i);
+        modLFOs[i].type        = vp.value(px + "Type",   0);
+        modLFOs[i].rate        = vp.value(px + "Rate",   1.f);
+        modLFOs[i].staticValue = vp.value(px + "Static", 1.f);
+
+        modLFOs[i].phase = fmod(modLFOs[i].phase + modLFOs[i].rate * dt, 1.f);
+        float t = modLFOs[i].phase;
+        switch (modLFOs[i].type) {
+        case 0: modLFOs[i].value = modLFOs[i].staticValue; break;
+        case 1: modLFOs[i].value = 0.5f + 0.5f * sinf(t * glm::two_pi<float>()); break;
+        case 2: modLFOs[i].value = (t < 0.5f) ? 1.f : 0.f; break;
+        case 3: modLFOs[i].value = t; break;
+        case 4: modLFOs[i].value = 1.f - fabsf(t * 2.f - 1.f); break;
+        }
+    }
+
+    // ── Mod routes — apply to base param values ───────────────────────────────
+    // Helpers to look up min/max from the UI metadata
+    auto paramMin = [&](const string & n) -> float {
+        for (auto & e : settings["ui"])
+            if (e.value("name","") == n) return e.value("min", -1e9f);
+        return -1e9f;
+    };
+    auto paramMax = [&](const string & n) -> float {
+        for (auto & e : settings["ui"])
+            if (e.value("name","") == n) return e.value("max",  1e9f);
+        return  1e9f;
+    };
+
+    // ── Poll OSC receiver — remap incoming floats per preset oscInputs config ──
+    while (oscReceiver.hasWaitingMessages()) {
+        ofxOscMessage msg;
+        oscReceiver.getNextMessage(msg);
+        if (msg.getNumArgs() < 1) continue;
+        string addr = msg.getAddress();
+        for (auto & inp : vp.value("oscInputs", ofJson::array())) {
+            if (inp.value("address", "") == addr) {
+                float raw    = msg.getArgAsFloat(0);
+                float inMin  = inp.value("inMin",  0.f);
+                float inMax  = inp.value("inMax",  1.f);
+                float outMin = inp.value("outMin", 0.f);
+                float outMax = inp.value("outMax", 1.f);
+                oscInputValues[addr] = ofMap(raw, inMin, inMax, outMin, outMax, true);
+                break;
+            }
+        }
+    }
+
+    // Reload routes from preset JSON (cheap for typical route counts)
+    modRoutes.clear();
+    for (auto & r : vp.value("modRoutes", ofJson::array())) {
+        ModRoute mr;
+        mr.lfo        = r.value("lfo",        0);
+        mr.oscAddress = r.value("oscAddress",  string(""));
+        mr.target     = r.value("target",      string(""));
+        mr.depth      = r.value("depth",       1.f);
+        mr.multiply   = r.value("multiply",    false);
+        bool validSrc = !mr.oscAddress.empty() || (mr.lfo >= 0 && mr.lfo < N_MOD_LFOS);
+        if (!mr.target.empty() && validSrc)
+            modRoutes.push_back(mr);
+    }
+
+    // Start from UI base values, apply each route in order
+    map<string, float> eff;
+    auto getEff = [&](const string & n) -> float {
+        auto it = eff.find(n);
+        return it != eff.end() ? it->second : getUiParamValue(n);
+    };
+    for (auto & route : modRoutes) {
+        float lfoVal = route.oscAddress.empty()
+            ? modLFOs[route.lfo].value
+            : (oscInputValues.count(route.oscAddress) ? oscInputValues.at(route.oscAddress) : 0.f);
+        float base   = getEff(route.target);
+        float result = route.multiply
+            ? base * lfoVal
+            : ofClamp(base + (lfoVal - 0.5f) * 2.f * route.depth,
+                      paramMin(route.target), paramMax(route.target));
+        eff[route.target] = result;
+    }
+
+    // Keep a copy for the GUI
+    effParams = eff;
+
+    // Publish effective values for the audio thread
+    effVolumeL   = eff.count("volumeL")        ? eff["volumeL"]        : (float)volumeL;
+    effVolumeR   = eff.count("volumeR")        ? eff["volumeR"]        : (float)volumeR;
+    effFreqMultR = eff.count("freqMultiplierR") ? eff["freqMultiplierR"]: freqMultiplierR;
+    effPhaseOff  = eff.count("phaseOffset")     ? eff["phaseOffset"]    : (float)phaseOffset;
 }
 
 //--------------------------------------------------------------
@@ -338,6 +442,7 @@ void ofApp::draw() {
 
 
 	drawGui();
+	drawModPanel();
 }
 
 
@@ -516,11 +621,12 @@ void ofApp::waveformRChanged(int & val) {
 //--------------------------------------------------------------
 void ofApp::audioOut(ofSoundBuffer & buffer) {
 	// snapshot all main-thread values once per buffer
-	float vL    = volumeL, vR = volumeR;
-	float vModL = volumeModulator[0];
-	float vModR = volumeModulator[1];
-	float fMulR = freqMultiplierR;
-	float offset = phaseOffset;
+	float vL     = effVolumeL;    // base volume after mod-matrix
+	float vR     = effVolumeR;
+	float vModL  = volumeModulator[0]; // vol-envelope multiplier (applied on top)
+	float vModR  = volumeModulator[1];
+	float fMulR  = effFreqMultR;
+	float offset = effPhaseOff;
 	phaseAdder = 0.95f * phaseAdder + 0.05f * phaseAdderTarget;
 
 	// Pos offset: fixed phase shift applied to R's table lookup
@@ -778,6 +884,12 @@ void ofApp::drawVolBezierLine(int c, float envMin, float envMax) {
 }
 
 //--------------------------------------------------------------
+void ofApp::connectOscReceiver() {
+	int port = settings.value("/oscReceiver/port"_json_pointer, 9000);
+	oscReceiver.setup(port);
+}
+
+//--------------------------------------------------------------
 void ofApp::connectOsc() {
 	string ip   = settings.value("/strobe/ip"_json_pointer,   string("127.0.0.1"));
 	int    port = settings.value("/strobe/port"_json_pointer, 1234);
@@ -843,6 +955,110 @@ void ofApp::sendStrobeState() {
 }
 
 
+void ofApp::drawModPanel() {
+	static const string typeNames[] = { "static", "sine", "square", "saw", "triangle" };
+
+	const int LINE_H = 16;
+	const int BAR_W  = 20;
+	const int PAD_X  = 8;
+	const int PAD_Y  = 14;
+
+	modPanelFbo.begin();
+	ofClear(0, 0, 0, 0);
+
+	int x = PAD_X;
+	int y = PAD_Y;
+
+	ofSetColor(120, 120, 150);
+	ofDrawBitmapString("  mod lfos --------------------------", x, y);
+	y += LINE_H;
+
+	for (int i = 0; i < N_MOD_LFOS; i++) {
+		auto & lfo = modLFOs[i];
+		string typeName = (lfo.type >= 0 && lfo.type < 5) ? typeNames[lfo.type] : "?";
+
+		string bar = "[";
+		int barPos = (int)(lfo.value * (BAR_W - 1));
+		for (int b = 0; b < BAR_W; b++) bar += (b == barPos ? "|" : ".");
+		bar += "]";
+
+		string line = "  LFO" + ofToString(i) + " " + typeName;
+		while ((int)line.size() < 16) line += " ";
+		line += " r:" + ofToString(lfo.rate, 2) + " v:" + ofToString(lfo.value, 3) + " " + bar;
+
+		ofSetColor(180);
+		ofDrawBitmapString(line, x, y);
+		y += LINE_H;
+	}
+
+	y += 4;
+	y += 4;
+	ofSetColor(120, 120, 150);
+	ofDrawBitmapString("  osc inputs ------------------------", x, y);
+	y += LINE_H;
+
+	{
+		auto & cp = settings["presets"][currentPreset];
+		auto inputs = cp.value("oscInputs", ofJson::array());
+		if (inputs.empty()) {
+			ofSetColor(100);
+			ofDrawBitmapString("  (none)", x, y);
+			y += LINE_H;
+		} else {
+			for (auto & inp : inputs) {
+				string addr = inp.value("address", "");
+				float  val  = oscInputValues.count(addr) ? oscInputValues.at(addr) : 0.f;
+				string bar  = "[";
+				int    bp   = (int)(ofClamp(val, 0.f, 1.f) * (BAR_W - 1));
+				for (int b = 0; b < BAR_W; b++) bar += (b == bp ? "|" : ".");
+				bar += "]";
+				string line = "  " + addr;
+				while ((int)line.size() < 24) line += " ";
+				line += " v:" + ofToString(val, 3) + " " + bar;
+				ofSetColor(100, 200, 180);
+				ofDrawBitmapString(line, x, y);
+				y += LINE_H;
+			}
+		}
+	}
+
+	y += 4;
+	ofSetColor(120, 120, 150);
+	ofDrawBitmapString("  mod routes ------------------------", x, y);
+	y += LINE_H;
+
+	if (modRoutes.empty()) {
+		ofSetColor(100);
+		ofDrawBitmapString("  (none)", x, y);
+	} else {
+		for (auto & route : modRoutes) {
+			float srcVal = route.oscAddress.empty()
+				? ((route.lfo >= 0 && route.lfo < N_MOD_LFOS) ? modLFOs[route.lfo].value : 0.f)
+				: (oscInputValues.count(route.oscAddress) ? oscInputValues.at(route.oscAddress) : 0.f);
+			float base   = getUiParamValue(route.target);
+			float result = route.multiply
+				? base * srcVal
+				: base + (srcVal - 0.5f) * 2.f * route.depth;
+
+			string srcStr  = route.oscAddress.empty() ? "LFO" + ofToString(route.lfo) : route.oscAddress;
+			string modeStr = route.multiply ? "mul" : ("add d:" + ofToString(route.depth, 2));
+			string line = "  " + srcStr + " [" + modeStr + "] -> " + route.target;
+			while ((int)line.size() < 38) line += " ";
+			line += "  eff:" + ofToString(result, 3);
+
+			ofSetColor(200, 180, 100);
+			ofDrawBitmapString(line, x, y);
+			y += LINE_H;
+		}
+	}
+
+	modPanelFbo.end();
+
+	ofSetColor(255);
+	float panelY = guiKbPosition.y + guiFbo.getHeight() * 2.f + 20.f;
+	modPanelFbo.draw(guiKbPosition.x, panelY, modPanelFbo.getWidth() * 2, modPanelFbo.getHeight() * 2);
+}
+
 void ofApp::drawGui() {
 	if (!settings.contains("ui")) return;
 
@@ -881,14 +1097,25 @@ void ofApp::drawGui() {
 			selectIdx++;
 		} else {
 			bool   selected = (selectIdx == uiCursor);
-			float  val      = getUiParamValue(name);
+			float  base     = getUiParamValue(name);
+			bool   modded   = effParams.count(name) > 0;
+			float  val      = modded ? effParams.at(name) : base;
 			float  minV     = elem.value("min", 0.f);
 			float  maxV     = elem.value("max", 1.f);
 			float  t        = (maxV > minV) ? ofClamp((val - minV) / (maxV - minV), 0.f, 1.f) : 0.f;
+			float  tBase    = (maxV > minV) ? ofClamp((base - minV) / (maxV - minV), 0.f, 1.f) : 0.f;
 			int    barPos   = (int)(t * (BAR_W - 1));
+			int    basePos  = (int)(tBase * (BAR_W - 1));
 
 			string bar = "[";
-			for (int i = 0; i < BAR_W; i++) bar += (i == barPos ? "|" : ".");
+			for (int i = 0; i < BAR_W; i++) {
+				if (modded && i == basePos && i != barPos)
+					bar += "o";       // base position marker
+				else if (i == barPos)
+					bar += "|";       // effective position
+				else
+					bar += ".";
+			}
 			bar += "]";
 
 			string valStr = (type == "int") ?
@@ -904,14 +1131,14 @@ void ofApp::drawGui() {
 			if (rangeMin.length() < 2) rangeMin = " " + rangeMin;
 			if (rangeMin.length() < 3) rangeMin = " " + rangeMin;
 
-
 			string namePad = name;
 			while ((int)namePad.size() < NAME_W) namePad += " ";
 			while ((int)valStr.size()  < 8)      valStr  += " ";
 
 			string line = (selected ? "> " : "  ") + namePad + ": " + valStr + " " + rangeMin + " " + bar + " " + rangeMax;
 
-			ofSetColor(selected ? ofColor(255, 220, 50) : ofColor(180));
+			ofColor col = selected ? ofColor(255, 220, 50) : (modded ? ofColor(100, 210, 255) : ofColor(180));
+			ofSetColor(col);
 			ofDrawBitmapString(line, x, y);
 			selectIdx++;
 		}

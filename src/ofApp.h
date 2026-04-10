@@ -51,6 +51,43 @@ class ofApp : public ofBaseApp{
 
 		float   freqMultiplierR = 1.f; // R frequency = targetFrequency × this; written main thread, read audio thread
 
+	// ── Modulation system ────────────────────────────────────────────────────
+	// A ModLFO is a free-running generator.  Its config lives in the preset JSON
+	// as flat keys "modLfo{i}Type", "modLfo{i}Rate", "modLfo{i}Static" so it
+	// integrates with the existing keyboard UI.
+	struct ModLFO {
+		int   type        = 0;   // 0=static  1=sine  2=square  3=saw  4=triangle
+		float rate        = 1.f; // Hz
+		float staticValue = 1.f; // output value when type==0
+		float phase       = 0.f; // current phase [0,1], advanced by dt each frame
+		float value       = 1.f; // current output [0,1]
+	};
+
+	// A ModRoute connects one LFO to one named parameter.
+	// mode "mul": effectiveParam = base * lfoValue
+	// mode "add": effectiveParam = base + (lfoValue - 0.5) * 2 * depth
+	// Routes are stored in the preset JSON as "modRoutes": [ {…}, … ]
+	// and are NOT exposed in the keyboard UI — edit settings.json directly.
+	struct ModRoute {
+		int    lfo        = 0;
+		string oscAddress;      // if non-empty, use OSC input value instead of LFO
+		string target;
+		float  depth      = 1.f;
+		bool   multiply   = false;
+	};
+
+	static const int N_MOD_LFOS = 4;
+	ModLFO           modLFOs[N_MOD_LFOS];
+	vector<ModRoute>   modRoutes;
+	map<string, float> effParams;   // effective values after mod-matrix, updated each frame
+	float              lastFrameTime = 0.f;
+
+	// effective param values written by main thread, snapshotted in audioOut()
+	float effVolumeL   = 1.f;
+	float effVolumeR   = 1.f;
+	float effFreqMultR = 1.f;
+	float effPhaseOff  = 0.f;
+
 		//------------------- parameters (audio thread — must stay ofParameter)
 		ofParameter<float> volumeL;
 		ofParameter<float> volumeR;
@@ -65,13 +102,17 @@ class ofApp : public ofBaseApp{
 		ofJson settings;
 
 	// OSC strobe control
-	ofxOscSender oscSender;
+	ofxOscSender   oscSender;
+	ofxOscReceiver oscReceiver;
 	bool oscConnected = false;
 
 	float lastOscSendTime = 0.0f;
-	static const float OSC_SEND_INTERVAL; // seconds between state sends (0.02 = 50 Hz)
+	static const float OSC_SEND_INTERVAL;
+
+	map<string, float> oscInputValues; // address -> remapped value
 
 	void connectOsc();
+	void connectOscReceiver();
 	void sendStrobeState();
 
 	// snap-sync (mode 2) change detection
@@ -128,8 +169,10 @@ class ofApp : public ofBaseApp{
 	int uiCursor = 0;
 	ofVec2f guiKbPosition = ofVec2f(30, 30);
 	ofFbo guiFbo;
+	ofFbo modPanelFbo;
 
 	void drawGui();
+	void drawModPanel();
 	float getUiParamValue(const string & name);
 	void  setUiParamValue(const string & name, float val);
 	string getSelectableUiName(int idx);
