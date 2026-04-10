@@ -36,6 +36,9 @@ void ofApp::setup() {
 	if (!sp.contains("strobeColorG"))     sp["strobeColorG"]     = 255;
 	if (!sp.contains("strobeColorB"))     sp["strobeColorB"]     = 255;
 	if (!sp.contains("strobeBrightness")) sp["strobeBrightness"] = 200;
+	if (!sp.contains("freqMultiplierR"))  sp["freqMultiplierR"]  = 1.0f;
+	if (!sp.contains("panL"))             sp["panL"]             = 0.0f;
+	if (!sp.contains("panR"))             sp["panR"]             = 1.0f;
 	if (!sp.contains("volLoopSecL"))      sp["volLoopSecL"]      = 4.0f;
 	if (!sp.contains("volLoopSecR"))      sp["volLoopSecR"]      = 4.0f;
 	if (!sp.contains("volWaveformL"))     sp["volWaveformL"]     = 3;
@@ -100,8 +103,13 @@ void ofApp::update() {
     ofSetWindowTitle(ofToString(ofGetFrameRate()));
     sendStrobeState();
 
-    // advance volume envelope loops and compute modulators for L and R
+    // sync audio-thread scalars from preset JSON
     auto & vp = settings["presets"][currentPreset];
+    freqMultiplierR = vp.value("freqMultiplierR", 1.f);
+    panL            = vp.value("panL",            0.f);
+    panR            = vp.value("panR",            1.f);
+
+    // advance volume envelope loops and compute modulators for L and R
     const string loopSecKeys[2]  = { "volLoopSecL",  "volLoopSecR"  };
     const string waveformKeys[2] = { "volWaveformL", "volWaveformR" };
     float now = ofGetElapsedTimef();
@@ -483,25 +491,41 @@ void ofApp::waveformRChanged(int & val) {
 
 //--------------------------------------------------------------
 void ofApp::audioOut(ofSoundBuffer & buffer) {
+	// snapshot all main-thread values once per buffer
 	float vL    = volumeL, vR = volumeR;
-	float vModL = volumeModulator[0]; // snapshot — written by main thread, safe to read here
+	float vModL = volumeModulator[0];
 	float vModR = volumeModulator[1];
+	float pL    = panL, pR = panR;
+	float fMulR = freqMultiplierR;
 	float offset = phaseOffset;
 	phaseAdder = 0.95f * phaseAdder + 0.05f * phaseAdderTarget;
 
-	// precompute right-channel index offset from phase offset
+	// Pos offset: fixed phase shift applied to R's table lookup
 	int offsetIdx = (int)(offset / glm::two_pi<float>() * WAVE_TABLE_SIZE);
+	const float twoPI = glm::two_pi<float>();
 
 	for (size_t i = 0; i < buffer.getNumFrames(); i++) {
+		// L phase — advances at base frequency
 		phase += phaseAdder;
-		while (phase > glm::two_pi<float>())
-			phase -= glm::two_pi<float>();
+		if (phase > twoPI) phase -= twoPI;
 
-		int idx = (int)(phase / glm::two_pi<float>() * WAVE_TABLE_SIZE) % WAVE_TABLE_SIZE;
-		int idxR = (idx + offsetIdx + WAVE_TABLE_SIZE) % WAVE_TABLE_SIZE;
+		// R phase — advances at freq × multiplier, independently
+		phaseR += phaseAdder * fMulR;
+		if (phaseR > twoPI) phaseR -= twoPI;
 
-		lAudio[i] = buffer[i * buffer.getNumChannels()]     = waveTable[0][idx]  * vL * vModL;
-		rAudio[i] = buffer[i * buffer.getNumChannels() + 1] = waveTable[1][idxR] * vR * vModR;
+		int idx  = (int)(phase  / twoPI * WAVE_TABLE_SIZE) % WAVE_TABLE_SIZE;
+		int idxR = ((int)(phaseR / twoPI * WAVE_TABLE_SIZE) + offsetIdx + WAVE_TABLE_SIZE) % WAVE_TABLE_SIZE;
+
+		// per-channel signals after volume and envelope
+		float sigL = waveTable[0][idx]  * vL * vModL;
+		float sigR = waveTable[1][idxR] * vR * vModR;
+
+		// pan each signal into the stereo output (0=full left, 1=full right)
+		float leftOut  = sigL * (1.f - pL) + sigR * (1.f - pR);
+		float rightOut = sigL * pL          + sigR * pR;
+
+		lAudio[i] = buffer[i * buffer.getNumChannels()]     = leftOut;
+		rAudio[i] = buffer[i * buffer.getNumChannels() + 1] = rightOut;
 		lAudioPos = idx;
 		rAudioPos = idxR;
 	}

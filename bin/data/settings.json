@@ -11,6 +11,9 @@
       "strobePhaseUs": 94000,
       "strobeRatio": 1.0,
       "strobeSync": 0,
+      "freqMultiplierR": 1.0,
+      "panL": 0.0,
+      "panR": 1.0,
       "volLoopSecL": 4.0,
       "volLoopSecR": 4.0,
       "volWaveformL": 3,
@@ -25,25 +28,7 @@
   "strobe": { "ip": "192.168.178.21", "port": 8000 },
   "ui": [
     { "name": "preset", "type": "preset" },
-    { "name": "sound", "type": "border" },
-    {
-      "default": 0.1,
-      "max": 1.0,
-      "min": 0.0,
-      "name": "volumeL",
-      "step": 0.05,
-      "stepMax": 0.2,
-      "type": "float"
-    },
-    {
-      "default": 0.1,
-      "max": 1.0,
-      "min": 0.0,
-      "name": "volumeR",
-      "step": 0.05,
-      "stepMax": 0.2,
-      "type": "float"
-    },
+    { "name": "input", "type": "border" },
     {
       "default": 0.0,
       "max": 50.0,
@@ -62,6 +47,7 @@
       "stepMax": 0.1,
       "type": "float"
     },
+    { "name": "base L", "type": "border" },
     {
       "default": 0,
       "max": 5,
@@ -72,6 +58,25 @@
       "type": "int"
     },
     {
+      "default": 1.0,
+      "max": 1.0,
+      "min": 0.0,
+      "name": "volumeL",
+      "step": 0.05,
+      "stepMax": 0.2,
+      "type": "float"
+    },
+    {
+      "default": 0.0,
+      "max": 1.0,
+      "min": 0.0,
+      "name": "panL",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    { "name": "base R", "type": "border" },
+    {
       "default": 0,
       "max": 5,
       "min": 0,
@@ -79,6 +84,33 @@
       "step": 1,
       "stepMax": 1,
       "type": "int"
+    },
+    {
+      "default": 1.0,
+      "max": 4.0,
+      "min": 0.0,
+      "name": "freqMultiplierR",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 1.0,
+      "max": 1.0,
+      "min": 0.0,
+      "name": "volumeR",
+      "step": 0.05,
+      "stepMax": 0.2,
+      "type": "float"
+    },
+    {
+      "default": 1.0,
+      "max": 1.0,
+      "min": 0.0,
+      "name": "panR",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
     },
     { "name": "vol env", "type": "border" },
     {

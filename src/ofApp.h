@@ -45,8 +45,14 @@ class ofApp : public ofBaseApp{
 
 		//------------------- for the simple sine wave synthesis
 		float 	phase;
+		float 	phaseR  = 0.f;  // independent R phase accumulator (freq × multiplier)
 		float 	phaseAdder;
 		float 	phaseAdderTarget;
+
+		// these are written by the main thread and snapshotted at the start of audioOut()
+		float   panL           = 0.f;  // stereo pan of signal L (0=left, 1=right)
+		float   panR           = 1.f;  // stereo pan of signal R
+		float   freqMultiplierR = 1.f; // R frequency = targetFrequency × this
 
 		//------------------- parameters (audio thread — must stay ofParameter)
 		ofParameter<float> volumeL;
