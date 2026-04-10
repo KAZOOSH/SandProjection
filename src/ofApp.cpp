@@ -21,8 +21,8 @@ void ofApp::setup() {
 
 	volumeL.set("volume L", 0.1f, 0.0f, 1.0f);
 	volumeR.set("volume R", 0.1f, 0.0f, 1.0f);
-	waveformL.set("waveform L", 0, 0, 4);
-	waveformR.set("waveform R", 0, 0, 4);
+	waveformL.set("waveform L", 0, 0, 5);
+	waveformR.set("waveform R", 0, 0, 5);
 	phaseOffset.set("L/R phase", PI * 0.5, 0.0f, glm::two_pi<float>());
 	targetFrequency.set("frequency", 0.0f, 0.0f, 50.0f);
 
@@ -37,12 +37,14 @@ void ofApp::setup() {
 	if (!sp.contains("strobeColorB"))     sp["strobeColorB"]     = 255;
 	if (!sp.contains("strobeBrightness")) sp["strobeBrightness"] = 200;
 	if (!sp.contains("freqMultiplierR"))  sp["freqMultiplierR"]  = 1.0f;
-	if (!sp.contains("panL"))             sp["panL"]             = 0.0f;
-	if (!sp.contains("panR"))             sp["panR"]             = 1.0f;
 	if (!sp.contains("volLoopSecL"))      sp["volLoopSecL"]      = 4.0f;
 	if (!sp.contains("volLoopSecR"))      sp["volLoopSecR"]      = 4.0f;
 	if (!sp.contains("volWaveformL"))     sp["volWaveformL"]     = 3;
 	if (!sp.contains("volWaveformR"))     sp["volWaveformR"]     = 3;
+	if (!sp.contains("volEnvMinL"))       sp["volEnvMinL"]       = 0.0f;
+	if (!sp.contains("volEnvMaxL"))       sp["volEnvMaxL"]       = 1.0f;
+	if (!sp.contains("volEnvMinR"))       sp["volEnvMinR"]       = 0.0f;
+	if (!sp.contains("volEnvMaxR"))       sp["volEnvMaxR"]       = 1.0f;
 
 	targetFrequency.addListener(this, &ofApp::frequencyChanged);
 	waveformL.addListener(this, &ofApp::waveformLChanged);
@@ -106,8 +108,6 @@ void ofApp::update() {
     // sync audio-thread scalars from preset JSON
     auto & vp = settings["presets"][currentPreset];
     freqMultiplierR = vp.value("freqMultiplierR", 1.f);
-    panL            = vp.value("panL",            0.f);
-    panR            = vp.value("panR",            1.f);
 
     // advance volume envelope loops and compute modulators for L and R
     const string loopSecKeys[2]  = { "volLoopSecL",  "volLoopSecR"  };
@@ -126,19 +126,25 @@ void ofApp::update() {
         int   wf = vp.value(waveformKeys[c], 3);
         float sample = 1.f;
         switch (wf) {
-        case 0: sample = 0.5f + 0.5f * sinf(t * glm::two_pi<float>()); break;
-        case 1: sample = (t < 0.5f) ? 1.f : 0.f; break;
-        case 2: sample = t; break;
-        case 3:
+        case 0: sample = volumeModulatorStaticVal[c]; break;
+        case 1: sample = 0.5f + 0.5f * sinf(t * glm::two_pi<float>()); break;
+        case 2: sample = (t < 0.5f) ? 1.f : 0.f; break;
+        case 3: sample = t; break;
+        case 4:
             if (!volBezierLines[c].getVertices().empty()) {
                 glm::vec3 pt = volBezierLines[c].getPointAtPercent(t);
                 float halfH  = VOL_BEZIER_H * 0.5f - 5.f;
                 sample = ofClamp(ofMap(pt.y, volBezierCenterY[c] + halfH, volBezierCenterY[c] - halfH, 0.f, 1.f), 0.f, 1.f);
             }
             break;
-        case 4: sample = 1.f - fabsf(t * 2.f - 1.f); break; // triangle
+        case 5: sample = 1.f - fabsf(t * 2.f - 1.f); break; // triangle
         }
-        volumeModulator[c] = sample;
+        // remap envelope output from [0,1] to [envMin, envMax]
+        const string minKeys[2] = { "volEnvMinL", "volEnvMinR" };
+        const string maxKeys[2] = { "volEnvMaxL", "volEnvMaxR" };
+        float envMin = vp.value(minKeys[c], 0.f);
+        float envMax = vp.value(maxKeys[c], 1.f);
+        volumeModulator[c] = ofMap(sample, 0.f, 1.f, envMin, envMax);
     }
 }
 
@@ -203,37 +209,55 @@ void ofApp::draw() {
 
 	// volume envelope strips — L and R
 	{
-		const string wfKeys[2] = { "volWaveformL", "volWaveformR" };
-		for (int c = 0; c < 2; c++) {
-			float stripY = volBezierCenterY[c] - VOL_BEZIER_H * 0.5f;
-			float halfH  = VOL_BEZIER_H * 0.5f - 5.f;
-			int   wf     = settings["presets"][currentPreset].value(wfKeys[c], 3);
+		const string wfKeys[2]  = { "volWaveformL", "volWaveformR" };
+		const string minKeys[2] = { "volEnvMinL",   "volEnvMinR"   };
+		const string maxKeys[2] = { "volEnvMaxL",   "volEnvMaxR"   };
+		auto & cp = settings["presets"][currentPreset];
 
+		for (int c = 0; c < 2; c++) {
+			float stripY  = volBezierCenterY[c] - VOL_BEZIER_H * 0.5f;
+			float halfH   = VOL_BEZIER_H * 0.5f - 5.f;
+			float bottom  = volBezierCenterY[c] + halfH;  // y for vol=0
+			float top     = volBezierCenterY[c] - halfH;  // y for vol=1
+			int   wf      = cp.value(wfKeys[c],  4);
+			float envMin  = cp.value(minKeys[c], 0.f);
+			float envMax  = cp.value(maxKeys[c], 1.f);
+			float envMinY = ofMap(envMin, 0.f, 1.f, bottom, top);
+			float envMaxY = ofMap(envMax, 0.f, 1.f, bottom, top);
+
+			// strip frame and playhead
 			ofSetColor(200);
 			ofNoFill();
 			ofDrawRectangle(0, stripY, wWave, VOL_BEZIER_H);
 			ofSetColor(120);
 			ofDrawRectangle(volLoopPhase[c] * wWave, stripY, 1, VOL_BEZIER_H);
 
-			if (wf == 3) {
-				drawVolBezierLine(c);
+			// envMin / envMax guide lines
+			ofSetColor(200, 80, 50);   // red-ish = min
+			ofDrawLine(0, envMinY, wWave, envMinY);
+			ofSetColor(50, 200, 100);  // green = max
+			ofDrawLine(0, envMaxY, wWave, envMaxY);
+
+			if (wf == 4) {  // bezier
+				drawVolBezierLine(c, envMin, envMax);
 			} else {
-				// draw the waveform shape in the strip
+				// draw waveform curve remapped into [envMin, envMax] range
 				ofSetColor(255, 200, 50);
 				for (int x = 1; x < (int)wWave; x++) {
 					float t0 = (float)(x - 1) / wWave;
-					float t1 = (float)x       / wWave;
+					float t1 = (float)x        / wWave;
 					auto wfVal = [&](float t) -> float {
 						switch (wf) {
-						case 0: return 0.5f + 0.5f * sinf(t * glm::two_pi<float>());
-						case 1: return (t < 0.5f) ? 1.f : 0.f;
-						case 2: return t;
-						case 4: return 1.f - fabsf(t * 2.f - 1.f);
+						case 0: return volumeModulatorStaticVal[c];
+						case 1: return 0.5f + 0.5f * sinf(t * glm::two_pi<float>());
+						case 2: return (t < 0.5f) ? 1.f : 0.f;
+						case 3: return t;
+						case 5: return 1.f - fabsf(t * 2.f - 1.f);
 						default: return 1.f;
 						}
 					};
-					float y0 = ofMap(wfVal(t0), 0.f, 1.f, volBezierCenterY[c] + halfH, volBezierCenterY[c] - halfH);
-					float y1 = ofMap(wfVal(t1), 0.f, 1.f, volBezierCenterY[c] + halfH, volBezierCenterY[c] - halfH);
+					float y0 = ofMap(wfVal(t0), 0.f, 1.f, envMinY, envMaxY);
+					float y1 = ofMap(wfVal(t1), 0.f, 1.f, envMinY, envMaxY);
 					ofDrawLine(x - 1, y0, x, y1);
 				}
 			}
@@ -495,7 +519,6 @@ void ofApp::audioOut(ofSoundBuffer & buffer) {
 	float vL    = volumeL, vR = volumeR;
 	float vModL = volumeModulator[0];
 	float vModR = volumeModulator[1];
-	float pL    = panL, pR = panR;
 	float fMulR = freqMultiplierR;
 	float offset = phaseOffset;
 	phaseAdder = 0.95f * phaseAdder + 0.05f * phaseAdderTarget;
@@ -516,16 +539,8 @@ void ofApp::audioOut(ofSoundBuffer & buffer) {
 		int idx  = (int)(phase  / twoPI * WAVE_TABLE_SIZE) % WAVE_TABLE_SIZE;
 		int idxR = ((int)(phaseR / twoPI * WAVE_TABLE_SIZE) + offsetIdx + WAVE_TABLE_SIZE) % WAVE_TABLE_SIZE;
 
-		// per-channel signals after volume and envelope
-		float sigL = waveTable[0][idx]  * vL * vModL;
-		float sigR = waveTable[1][idxR] * vR * vModR;
-
-		// pan each signal into the stereo output (0=full left, 1=full right)
-		float leftOut  = sigL * (1.f - pL) + sigR * (1.f - pR);
-		float rightOut = sigL * pL          + sigR * pR;
-
-		lAudio[i] = buffer[i * buffer.getNumChannels()]     = leftOut;
-		rAudio[i] = buffer[i * buffer.getNumChannels() + 1] = rightOut;
+		lAudio[i] = buffer[i * buffer.getNumChannels()]     = waveTable[0][idx]  * vL * vModL;
+		rAudio[i] = buffer[i * buffer.getNumChannels() + 1] = waveTable[1][idxR] * vR * vModR;
 		lAudioPos = idx;
 		rAudioPos = idxR;
 	}
@@ -718,25 +733,36 @@ void ofApp::rebuildVolBezierLine(int c) {
 }
 
 //--------------------------------------------------------------
-void ofApp::drawVolBezierLine(int c) {
-	auto & p = volBezierPts[c];
+void ofApp::drawVolBezierLine(int c, float envMin, float envMax) {
+	auto & p    = volBezierPts[c];
 	float wWave = waveVisDimensions.x - waveVisDimensions.y;
+	float halfH = VOL_BEZIER_H * 0.5f - 5.f;
+	float bottom = volBezierCenterY[c] + halfH;  // y for vol=0
+	float top    = volBezierCenterY[c] - halfH;  // y for vol=1
+	float envMinY = ofMap(envMin, 0.f, 1.f, bottom, top);
+	float envMaxY = ofMap(envMax, 0.f, 1.f, bottom, top);
 
-	// 50% volume guide line
-	ofSetColor(80);
-	ofDrawLine(0, volBezierCenterY[c], wWave, volBezierCenterY[c]);
-
-	// handle lines
-	ofSetColor(160);
+	// handle lines (dim)
+	ofSetColor(100);
 	ofSetLineWidth(1);
 	ofDrawLine(p[0].pos.x, p[0].pos.y, p[1].pos.x, p[1].pos.y);
 	ofDrawLine(p[2].pos.x, p[2].pos.y, p[1].pos.x, p[1].pos.y);
 	ofDrawLine(p[2].pos.x, p[2].pos.y, p[3].pos.x, p[3].pos.y);
 	ofDrawLine(p[4].pos.x, p[4].pos.y, p[3].pos.x, p[3].pos.y);
 
-	// curve (gold to distinguish from waveform beziers)
-	ofSetColor(255, 200, 50);
+	// raw bezier shape (dim) — shows the [0,1] input curve
+	ofSetColor(255, 200, 50, 60);
 	volBezierLines[c].draw();
+
+	// remapped output curve — same shape squished to [envMin, envMax]
+	ofSetColor(255, 200, 50);
+	ofPolyline remapped;
+	for (auto & v : volBezierLines[c].getVertices()) {
+		float sample = ofClamp(ofMap(v.y, bottom, top, 0.f, 1.f), 0.f, 1.f);
+		float y      = ofMap(sample, 0.f, 1.f, envMinY, envMaxY);
+		remapped.addVertex(v.x, y, 0);
+	}
+	remapped.draw();
 
 	// control points
 	for (int i = 0; i < N_BEZIER_PTS; i++) {

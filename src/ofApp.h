@@ -49,10 +49,7 @@ class ofApp : public ofBaseApp{
 		float 	phaseAdder;
 		float 	phaseAdderTarget;
 
-		// these are written by the main thread and snapshotted at the start of audioOut()
-		float   panL           = 0.f;  // stereo pan of signal L (0=left, 1=right)
-		float   panR           = 1.f;  // stereo pan of signal R
-		float   freqMultiplierR = 1.f; // R frequency = targetFrequency × this
+		float   freqMultiplierR = 1.f; // R frequency = targetFrequency × this; written main thread, read audio thread
 
 		//------------------- parameters (audio thread — must stay ofParameter)
 		ofParameter<float> volumeL;
@@ -61,6 +58,7 @@ class ofApp : public ofBaseApp{
 		ofParameter<float> phaseOffset;
 		ofParameter<int> waveformL;   // 0=sine 1=square 2=sawtooth 3=bezier 4=noise
 		ofParameter<int> waveformR;
+
 
 		// all other params live in settings["presets"]["default"]
 		string currentPreset = "default";
@@ -111,9 +109,10 @@ class ofApp : public ofBaseApp{
 	float          volLoopStartTime[2] = {};     // wall-clock anchor
 	float          volLoopSecPrev[2]   = {4.f, 4.f};
 	float          volumeModulator[2]  = {1.f, 1.f}; // written main thread, read audio thread
+	float           volumeModulatorStaticVal[2] = {1.0f,1.0f};
 
 	void rebuildVolBezierLine(int c);
-	void drawVolBezierLine(int c);
+	void drawVolBezierLine(int c, float envMin, float envMax);
 
 	ofVec2f waveVisDimensions = ofVec2f(1500,300);
 	ofVec2f waveVisPosition = ofVec2f(1200,100);
