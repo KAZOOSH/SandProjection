@@ -1,49 +1,142 @@
 {
+  "oscReceiver": { "port": 9000 },
   "presets": {
-    "default": {
+    "20260415-224931": {
+      "freqMultiplierR": 1.0,
       "isStrobe": false,
+      "modLfo0Rate": 1.0,
+      "modLfo0Static": 1.0,
+      "modLfo0Type": 0,
+      "modLfo1Rate": 1.0,
+      "modLfo1Static": 1.0,
+      "modLfo1Type": 0,
+      "modLfo2Rate": 1.0,
+      "modLfo2Static": 1.0,
+      "modLfo2Type": 0,
+      "modLfo3Rate": 1.0,
+      "modLfo3Static": 1.0,
+      "modLfo3Type": 0,
+      "modRoutes": [
+        { "depth": 0.4, "lfo": 0, "multiply": true, "target": "volumeL" },
+        {
+          "argIndex": 1,
+          "depth": 0.05,
+          "multiply": false,
+          "oscAddress": "/leap/hand/right/palm/velocity",
+          "target": "strobeRatio"
+        },
+        {
+          "argIndex": 2,
+          "depth": 0.5,
+          "multiply": false,
+          "oscAddress": "/leap/hand/right/palm/position",
+          "target": "volumeR"
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/leap/hand/right/palm/velocity",
+          "argIndex": 1,
+          "inMax": -100.0,
+          "inMin": 100,
+          "outMax": 1.0,
+          "outMin": -1.0
+        },
+        {
+          "address": "/leap/hand/right/palm/position",
+          "argIndex": 2,
+          "inMax": -100.0,
+          "inMin": 100,
+          "outMax": 1.0,
+          "outMin": -1.0
+        }
+      ],
       "phaseOffset": 1.6207962036132813,
       "strobeBrightness": 255,
       "strobeColorB": 255,
       "strobeColorG": 255,
       "strobeColorR": 255,
-      "strobeDutyRatio": 0.10999999940395355,
+      "strobeDutyRatio": 0.4100000262260437,
       "strobePhaseUs": 94000,
-      "strobeRatio": 1.0,
+      "strobeRatio": 1.0499999523162842,
       "strobeSync": 0,
-      "freqMultiplierR": 1.0,
-      "modLfo0Type": 0,
-      "modLfo0Rate": 1.0,
-      "modLfo0Static": 1.0,
-      "modLfo1Type": 0,
-      "modLfo1Rate": 1.0,
-      "modLfo1Static": 1.0,
-      "modLfo2Type": 0,
-      "modLfo2Rate": 1.0,
-      "modLfo2Static": 1.0,
-      "modLfo3Type": 0,
-      "modLfo3Rate": 1.0,
-      "modLfo3Static": 1.0,
-      "modRoutes": [
-        { "lfo": 0, "target": "volumeL", "depth": 0.4, "multiply": true }
-      ],
-      "oscInputs": [],
+      "targetFrequency": 30.0,
       "volEnvMaxL": 1.0,
       "volEnvMaxR": 1.0,
-      "volEnvMinL": 0.0,
-      "volEnvMinR": 0.0,
+      "volEnvMinL": 0.6999996304512024,
+      "volEnvMinR": 0.6999996304512024,
       "volLoopSecL": 4.0,
-      "volLoopSecR": 4.0,
-      "volWaveformL": 3,
-      "volWaveformR": 3,
-      "targetFrequency": 20.0,
+      "volLoopSecR": 3.500000476837158,
+      "volWaveformL": 1,
+      "volWaveformR": 1,
       "volumeL": 1.0,
       "volumeR": 1.0,
       "waveformL": 0,
-      "waveformR": 0
+      "waveformR": 0,
+      "leapOccupationDecay": 1.0,
+      "leapActivityDecay": 1.0
+    },
+    "default": {
+      "freqMultiplierR": 1.0,
+      "isStrobe": false,
+      "modLfo0Rate": 1.0,
+      "modLfo0Static": 1.0,
+      "modLfo0Type": 0,
+      "modLfo1Rate": 1.0,
+      "modLfo1Static": 1.0,
+      "modLfo1Type": 0,
+      "modLfo2Rate": 1.0,
+      "modLfo2Static": 1.0,
+      "modLfo2Type": 0,
+      "modLfo3Rate": 1.0,
+      "modLfo3Static": 1.0,
+      "modLfo3Type": 0,
+      "modRoutes": [
+        { "depth": 0.4, "lfo": 0, "multiply": true, "target": "volumeL" },
+        {
+          "argIndex": 1,
+          "depth": 0.05,
+          "multiply": false,
+          "oscAddress": "/leap/hand/right/palm/velocity",
+          "target": "strobeRatio"
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/leap/hand/right/palm/velocity",
+          "argIndex": 1,
+          "inMax": -100.0,
+          "inMin": 100,
+          "outMax": 1.0,
+          "outMin": -1.0
+        }
+      ],
+      "phaseOffset": 1.6207962036132813,
+      "strobeBrightness": 255,
+      "strobeColorB": 255,
+      "strobeColorG": 255,
+      "strobeColorR": 255,
+      "strobeDutyRatio": 0.4100000262260437,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.0499999523162842,
+      "strobeSync": 0,
+      "targetFrequency": 30.0,
+      "volEnvMaxL": 1.0,
+      "volEnvMaxR": 1.0,
+      "volEnvMinL": 0.6999996304512024,
+      "volEnvMinR": 0.6999996304512024,
+      "volLoopSecL": 4.0,
+      "volLoopSecR": 3.500000476837158,
+      "volWaveformL": 1,
+      "volWaveformR": 1,
+      "volumeL": 1.0,
+      "volumeR": 1.0,
+      "waveformL": 0,
+      "waveformR": 0,
+      "leapOccupationDecay": 1.0,
+      "leapActivityDecay": 1.0
     }
   },
-  "oscReceiver": { "port": 9000 },
   "strobe": { "ip": "192.168.178.21", "port": 8000 },
   "ui": [
     { "name": "preset", "type": "preset" },
@@ -188,115 +281,115 @@
     },
     { "name": "mod lfo 0", "type": "border" },
     {
-      "name": "modLfo0Type",
-      "type": "int",
-      "min": 0,
+      "default": 0,
       "max": 4,
+      "min": 0,
+      "name": "modLfo0Type",
       "step": 1,
       "stepMax": 1,
-      "default": 0
+      "type": "int"
     },
     {
-      "name": "modLfo0Rate",
-      "type": "float",
-      "min": 0.01,
+      "default": 1.0,
       "max": 20.0,
+      "min": 0.01,
+      "name": "modLfo0Rate",
       "step": 0.01,
       "stepMax": 0.5,
-      "default": 1.0
+      "type": "float"
     },
     {
-      "name": "modLfo0Static",
-      "type": "float",
-      "min": 0.0,
+      "default": 1.0,
       "max": 1.0,
+      "min": 0.0,
+      "name": "modLfo0Static",
       "step": 0.01,
       "stepMax": 0.1,
-      "default": 1.0
+      "type": "float"
     },
     { "name": "mod lfo 1", "type": "border" },
     {
-      "name": "modLfo1Type",
-      "type": "int",
-      "min": 0,
+      "default": 0,
       "max": 4,
+      "min": 0,
+      "name": "modLfo1Type",
       "step": 1,
       "stepMax": 1,
-      "default": 0
+      "type": "int"
     },
     {
-      "name": "modLfo1Rate",
-      "type": "float",
-      "min": 0.01,
+      "default": 1.0,
       "max": 20.0,
+      "min": 0.01,
+      "name": "modLfo1Rate",
       "step": 0.01,
       "stepMax": 0.5,
-      "default": 1.0
+      "type": "float"
     },
     {
-      "name": "modLfo1Static",
-      "type": "float",
-      "min": 0.0,
+      "default": 1.0,
       "max": 1.0,
+      "min": 0.0,
+      "name": "modLfo1Static",
       "step": 0.01,
       "stepMax": 0.1,
-      "default": 1.0
+      "type": "float"
     },
     { "name": "mod lfo 2", "type": "border" },
     {
-      "name": "modLfo2Type",
-      "type": "int",
-      "min": 0,
+      "default": 0,
       "max": 4,
+      "min": 0,
+      "name": "modLfo2Type",
       "step": 1,
       "stepMax": 1,
-      "default": 0
+      "type": "int"
     },
     {
-      "name": "modLfo2Rate",
-      "type": "float",
-      "min": 0.01,
+      "default": 1.0,
       "max": 20.0,
+      "min": 0.01,
+      "name": "modLfo2Rate",
       "step": 0.01,
       "stepMax": 0.5,
-      "default": 1.0
+      "type": "float"
     },
     {
-      "name": "modLfo2Static",
-      "type": "float",
-      "min": 0.0,
+      "default": 1.0,
       "max": 1.0,
+      "min": 0.0,
+      "name": "modLfo2Static",
       "step": 0.01,
       "stepMax": 0.1,
-      "default": 1.0
+      "type": "float"
     },
     { "name": "mod lfo 3", "type": "border" },
     {
-      "name": "modLfo3Type",
-      "type": "int",
-      "min": 0,
+      "default": 0,
       "max": 4,
+      "min": 0,
+      "name": "modLfo3Type",
       "step": 1,
       "stepMax": 1,
-      "default": 0
+      "type": "int"
     },
     {
-      "name": "modLfo3Rate",
-      "type": "float",
-      "min": 0.01,
+      "default": 1.0,
       "max": 20.0,
+      "min": 0.01,
+      "name": "modLfo3Rate",
       "step": 0.01,
       "stepMax": 0.5,
-      "default": 1.0
+      "type": "float"
     },
     {
-      "name": "modLfo3Static",
-      "type": "float",
-      "min": 0.0,
+      "default": 1.0,
       "max": 1.0,
+      "min": 0.0,
+      "name": "modLfo3Static",
       "step": 0.01,
       "stepMax": 0.1,
-      "default": 1.0
+      "type": "float"
     },
     { "name": "strobe", "type": "border" },
     {
@@ -370,6 +463,25 @@
       "step": 1,
       "stepMax": 25,
       "type": "int"
+    },
+    { "name": "leap", "type": "border" },
+    {
+      "default": 1.0,
+      "max": 10.0,
+      "min": 0.0,
+      "name": "leapOccupationDecay",
+      "step": 0.05,
+      "stepMax": 0.5,
+      "type": "float"
+    },
+    {
+      "default": 1.0,
+      "max": 10.0,
+      "min": 0.0,
+      "name": "leapActivityDecay",
+      "step": 0.05,
+      "stepMax": 0.5,
+      "type": "float"
     }
   ]
 }

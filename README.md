@@ -1,0 +1,207 @@
+# Audio + Strobe Controller
+
+An [openFrameworks](https://openframeworks.cc/) application that generates stereo audio and synchronises an LED strobe light over WiFi/OSC. A modulation system lets any parameter be driven by built-in LFOs or incoming OSC values.
+
+## Features
+
+- Stereo audio synthesis with independent L/R waveforms and frequency
+- Per-channel volume envelopes (looping, multiple waveform shapes, bezier editing)
+- Modulation matrix: LFOs or external OSC inputs routable to any parameter
+- WS2812 LED strobe control via OSC/UDP (Wemos D1 Mini firmware included)
+- Keyboard-navigable GUI with live parameter bars
+- JSON preset system
+
+---
+
+## Requirements
+
+### Host (Linux)
+- openFrameworks ≥ 20260309 (gcc6 release build)
+- ofxOsc addon (included with oF)
+
+### Strobe hardware
+- Wemos D1 Mini (ESP8266)
+- WS2812 LED strip on pin D7 (GPIO13)
+- Arduino IDE with **FastLED** and **ArduinoOSC** (by hideakitai) libraries
+
+---
+
+## Building
+
+```bash
+cd apps/audioOutputExample
+make
+make RunRelease
+```
+
+---
+
+## Project structure
+
+```
+src/
+  ofApp.h              — class declaration, all structs
+  ofApp.cpp            — setup, update, draw, event handlers
+  ofApp_audio.cpp      — audio synthesis, wave tables, volume envelopes
+  ofApp_mod.cpp        — LFOs, mod matrix, OSC receiver
+  ofApp_strobe.cpp     — OSC strobe sender
+  ofApp_gui.cpp        — all drawing / GUI
+  ofApp_settings.cpp   — JSON settings, preset management
+wemos/
+  strobe_control/
+    strobe_control.ino — ESP8266 firmware
+bin/data/
+  settings.json        — all configuration and presets
+```
+
+---
+
+## Configuration (`bin/data/settings.json`)
+
+### Network
+
+```json
+"strobe":      { "ip": "192.168.178.21", "port": 8000 },
+"oscReceiver": { "port": 9000 }
+```
+
+- `strobe` — IP and UDP port of the Wemos D1 Mini running the strobe firmware.
+- `oscReceiver` — UDP port the app listens on for incoming modulation values.
+
+### Presets
+
+All sound and strobe parameters live inside `presets`. The active preset is selected with the keyboard UI. Multiple presets can coexist; saving with **Shift+S** creates a timestamped copy.
+
+---
+
+## Audio signal path
+
+```
+targetFrequency ──► Phase L ──► waveformL ──► volumeL × volumeEnvL ──► Left out
+                └──► Phase R ──► waveformR ──► volumeR × volumeEnvR ──► Right out
+                     (freq × freqMultiplierR)
+                     (+ phaseOffset lookup offset)
+```
+
+### Waveform types (waveformL / waveformR)
+
+| Value | Shape |
+|---|---|
+| 0 | Sine |
+| 1 | Square |
+| 2 | Sawtooth |
+| 3 | Bezier (drag control points on screen) |
+| 4 | Triangle |
+| 5 | Noise |
+
+### Volume envelopes (volWaveformL / volWaveformR)
+
+Each channel has a looping volume envelope independent of the audio frequency.
+
+| Value | Shape |
+|---|---|
+| 0 | Static (fixed value) |
+| 1 | Sine |
+| 2 | Square |
+| 3 | Sawtooth |
+| 4 | Bezier (drag control points on screen) |
+| 5 | Triangle |
+
+`volLoopSecL/R` — loop length in seconds (0.1 – 60).
+`volEnvMinL/R`, `volEnvMaxL/R` — remap envelope output to a sub-range (e.g. 0.2–0.8 keeps the volume from going silent).
+
+---
+
+## Modulation system
+
+### LFOs
+
+Four LFOs (`modLfo0` … `modLfo3`) run continuously. Each has:
+
+| Parameter | Key | Description |
+|---|---|---|
+| Type | `modLfo{n}Type` | 0=static 1=sine 2=square 3=saw 4=triangle |
+| Rate | `modLfo{n}Rate` | Hz (0.01 – 20) |
+| Static value | `modLfo{n}Static` | Output when type = 0 |
+
+### OSC inputs
+
+External float values arriving on the receiver port are mapped via `oscInputs` in the preset:
+
+```json
+"oscInputs": [
+  { "address": "/slider/1", "inMin": 0.0, "inMax": 1.0, "outMin": 0.0, "outMax": 1.0 },
+  { "address": "/knob/freq", "inMin": 0.0, "inMax": 127.0, "outMin": 0.0, "outMax": 50.0 }
+]
+```
+
+`inMin/inMax` — expected input range.
+`outMin/outMax` — remapped output range fed into the mod matrix.
+
+### Mod routes
+
+Routes connect a source (LFO or OSC input) to a target parameter. They live in `modRoutes` inside the preset and are applied in order. Edit `settings.json` directly to configure them.
+
+**LFO source:**
+```json
+{ "lfo": 0, "target": "volumeL", "depth": 1.0, "multiply": true }
+```
+
+**OSC source:**
+```json
+{ "oscAddress": "/slider/1", "target": "targetFrequency", "depth": 1.0, "multiply": false }
+```
+
+| Field | Description |
+|---|---|
+| `lfo` | LFO index 0–3 (used when `oscAddress` is absent) |
+| `oscAddress` | OSC address string (takes priority over `lfo`) |
+| `target` | Parameter name (any key from the keyboard UI) |
+| `multiply` | `true` = `base × value`  `false` = `base + (value − 0.5) × 2 × depth` |
+| `depth` | Modulation depth for add mode |
+
+Modulated parameters are highlighted in cyan in the keyboard GUI. The bar shows the effective (post-modulation) position; a small `o` marks the base value.
+
+---
+
+## Strobe
+
+The strobe frequency is `targetFrequency × strobeRatio`. Phase is derived from the audio oscillator so the strobe stays locked to the sound.
+
+| Parameter | Description |
+|---|---|
+| `strobeSync` | 0 = free-run, 1 = always sync, 2 = sync once on change then free-run |
+| `strobeRatio` | Strobe freq relative to audio freq |
+| `strobeDutyRatio` | On-time fraction (0.01 – 1.0) |
+| `strobePhaseUs` | Additional phase offset in microseconds |
+| `strobeColorR/G/B` | LED colour (0 – 255) |
+| `strobeBrightness` | FastLED global brightness (0 – 255) |
+
+---
+
+## Keyboard controls
+
+| Key | Action |
+|---|---|
+| ↑ / ↓ | Move cursor between parameters |
+| ← / → | Decrease / increase value by one step |
+| Shift + ← / → | Decrease / increase by large step |
+| `s` | Save current preset |
+| Shift + `S` | Save as new timestamped preset |
+| `e` | Stop audio |
+| `r` | Start audio |
+
+---
+
+## Strobe firmware (`strobe_control.ino`)
+
+Flash to a Wemos D1 Mini. Edit `WIFI_SSID` and `WIFI_PASS` at the top of the file. The device prints its IP address on boot via Serial (115200 baud) — set that IP as `strobe.ip` in `settings.json`.
+
+**OSC messages received on port 8000:**
+
+| Address | Arguments | Description |
+|---|---|---|
+| `/strobe/state` | `onUs offUs syncPosUs r g b brightness sync` | Full state update (sent at 50 Hz by host) |
+| `/strobe/status` | *(none)* | Print current settings to Serial |
+
+The firmware uses a hardware timer (100 µs resolution) for strobe timing, so WiFi latency never delays transitions.

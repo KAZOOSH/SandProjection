@@ -71,6 +71,7 @@ class ofApp : public ofBaseApp{
 	struct ModRoute {
 		int    lfo        = 0;
 		string oscAddress;      // if non-empty, use OSC input value instead of LFO
+		int    oscArgIndex = 0; // which argument of the OSC message to use
 		string target;
 		float  depth      = 1.f;
 		bool   multiply   = false;
@@ -109,11 +110,29 @@ class ofApp : public ofBaseApp{
 	float lastOscSendTime = 0.0f;
 	static const float OSC_SEND_INTERVAL;
 
-	map<string, float> oscInputValues; // address -> remapped value
+	map<string, float> oscInputValues; // compound key "address#argIndex" -> remapped value
 
 	void connectOsc();
 	void connectOscReceiver();
 	void sendStrobeState();
+
+	// ── Leap blob tracking ────────────────────────────────────────────────────
+	struct Blob {
+		float dist   = 0.f; // perpendicular distance to query line (m)
+		float height = 0.f; // signed projection along line direction (m)
+		float angle  = 0.f; // rotation around line axis (deg)
+		float vx     = 0.f;
+		float vy     = 0.f;
+		float vz     = 0.f;
+		float speed  = 0.f;
+	};
+	static const int N_BLOBS = 4;
+	Blob  blobs[N_BLOBS];
+
+	// Accumulated stats — increased by each /leap/stats frame value,
+	// decayed per second at rate leapOccupationDecay / leapActivityDecay.
+	float leapOccupation = 0.f;
+	float leapActivity   = 0.f;
 
 	// snap-sync (mode 2) change detection
 	int   snapPrevOnUs   = -1;
@@ -132,10 +151,11 @@ class ofApp : public ofBaseApp{
 		float radius = 8.0f;
 	};
 
-	static const int   N_BEZIER_PTS    = 5;
+	static const int   N_BEZIER_PTS      = 5;
 	static const float BEZIER_Y_RANGE;
-	static const int   WAVE_TABLE_SIZE  = 4096;
-	static const float VOL_BEZIER_H;   // height of the volume envelope strip in pixels
+	static const int   WAVE_TABLE_SIZE   = 4096;
+	static const float VOL_BEZIER_H;
+	static const int   VOL_BEZIER_LUT_N  = 1024; // pre-sampled bezier envelope lookup table
 
 	DraggablePoint bezierPts[2][N_BEZIER_PTS];
 	ofPolyline bezierLines[2];
@@ -145,6 +165,7 @@ class ofApp : public ofBaseApp{
 	// volume envelope — one per channel (0=L, 1=R), looped over wall-clock time
 	DraggablePoint volBezierPts[2][N_BEZIER_PTS];
 	ofPolyline     volBezierLines[2];
+	float          volBezierLUT[2][VOL_BEZIER_LUT_N] = {}; // rebuilt in rebuildVolBezierLine()
 	float          volBezierCenterY[2] = {};
 	float          volLoopPhase[2]     = {};     // [0,1] current position in loop
 	float          volLoopStartTime[2] = {};     // wall-clock anchor
@@ -170,9 +191,24 @@ class ofApp : public ofBaseApp{
 	ofVec2f guiKbPosition = ofVec2f(30, 30);
 	ofFbo guiFbo;
 	ofFbo modPanelFbo;
+	ofFbo lissajousFbo;
+
+	// change-detection for lazy Lissajous rebuild
+	float lissajousPrevFreqMult = -999.f;
+	float lissajousPrevPhaseOff = -999.f;
+	int   lissajousPrevWfL      = -1;
+	int   lissajousPrevWfR      = -1;
+
+	void rebuildLissajousFbo();
+	void drawEnvelopeLissajous();
+
+	void updateVolumeEnvelopes();
+	void updateModSystem();
 
 	void drawGui();
 	void drawModPanel();
+	void drawBlobViews();
+	void drawCombinedCurve(int c);
 	float getUiParamValue(const string & name);
 	void  setUiParamValue(const string & name, float val);
 	string getSelectableUiName(int idx);
