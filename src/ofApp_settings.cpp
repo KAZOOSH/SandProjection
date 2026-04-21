@@ -120,5 +120,6 @@ void ofApp::loadPreset(const string & name) {
 	waveformL       = getI("waveformL",       0);
 	waveformR       = getI("waveformR",       0);
 
-	// next sendStrobeState() call will push the new preset values automatically
+	presetEnterTime = ofGetElapsedTimef();
+	stress = 0.f; // reset stress on preset change so it doesn't immediately re-trigger
 }

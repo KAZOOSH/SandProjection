@@ -575,6 +575,36 @@ void ofApp::drawGui() {
 	ofDrawBitmapString("Strobe freq  : " + ofToString(strobeFreq_, 2) + " Hz  ratio:" + ofToString(freqRatio_, 3),x,y);
 	y += LINE_H;
 	ofDrawBitmapString("on:" + ofToString(onUs_) + "us  off:" + ofToString(periodUs_ - onUs_) + "us  period:" + ofToString(periodMs_, 1) + "ms",x,y);
+	y += LINE_H;
+	ofDrawBitmapString("-----------------------------------------------------------",x,y);
+	y += LINE_H;
+	// stress — show threshold if a stress transition is configured
+	{
+		auto & vp = settings["presets"][currentPreset];
+		string stressStr = "stress:" + ofToString(stress, 2);
+		float stressThresh = -1.f;
+		float timeDur = -1.f;
+		for (auto & tr : vp.value("transitions", ofJson::array())) {
+			if (tr.value("condition", "") == "stress")
+				stressThresh = tr.value("threshold", -1.f);
+			if (tr.value("condition", "") == "time")
+				timeDur = tr.value("duration", -1.f);
+		}
+		if (stressThresh >= 0.f)
+			stressStr += " / " + ofToString(stressThresh, 1);
+		ofDrawBitmapString(stressStr, x, y);
+		y += LINE_H;
+
+		// time transition progress
+		if (timeDur > 0.f) {
+			float elapsed = ofGetElapsedTimef() - presetEnterTime;
+			ofDrawBitmapString("time: " + ofToString(elapsed, 1) + " / " + ofToString(timeDur, 1) + " s", x, y);
+			y += LINE_H;
+		}
+	}
+	ofDrawBitmapString("occupation:" + ofToString(leapOccupation, 3),x,y);
+	y += LINE_H;
+	ofDrawBitmapString("activity:" + ofToString(activity, 3),x,y);
 
 	guiFbo.end();
 
@@ -594,7 +624,7 @@ void ofApp::drawGui() {
 void ofApp::drawBlobViews() {
 	const float S         = 500.f;   // view size in pixels (square)
 	const float HALF      = S * 0.5f;
-	const float RANGE     = 1.5f;    // world metres shown in each direction
+	const float RANGE     = 0.75f;    // world metres shown in each direction
 
 	// Position: below the two Lissajous panels, centered on same x
 	int rVis   = (int)(waveVisDimensions.y * 0.5f);
@@ -603,26 +633,26 @@ void ofApp::drawBlobViews() {
 	// envelope Lissajous bottom = waveVisPosition.y + rVis*4 + 20
 	float baseY = waveVisPosition.y + rVis * 4 + 100.f;
 
-	// helper: world coord → pixel offset from view centre
-	auto wp = [&](float world) -> float {
-		return ofMap(world, -RANGE, RANGE, -HALF, HALF);
-	};
-	// vertical: positive world up → negative y on screen
-	auto wpV = [&](float world) -> float {
-		return ofMap(world, -RANGE, RANGE, HALF, -HALF);
-	};
-
 	const ofColor COL_GRID(60);
 	const ofColor COL_FRAME(180);
 	const ofColor COL_BLOB(255, 220, 50);
 	const ofColor COL_BLOB_DIM(120, 100, 30);
 	const ofColor COL_OCC(80, 180, 255);
 	const ofColor COL_ACT(255, 120, 60);
+	const ofColor COL_STRESS(200, 80, 220);
+	// stress range for bar display — set to a reasonable max
+	const float STRESS_MAX = 20.f;
 
 	// ── draw one view ─────────────────────────────────────────────────────────
+	// xRange is always symmetric [-xR, +xR]; yMin/yMax allow asymmetric Y (e.g. h≥0).
 	auto drawView = [&](float cx, float cy, const string & title,
+	                    float xR, float yMin, float yMax,
 	                    std::function<float(const Blob &)> blobX,
 	                    std::function<float(const Blob &)> blobY) {
+		// pixel mappers for this view's world range
+		auto px = [&](float w) { return ofMap(w, -xR,  xR,  -HALF, HALF); };
+		auto py = [&](float w) { return ofMap(w, yMin, yMax,  HALF, -HALF); };
+
 		ofPushMatrix();
 		ofTranslate(cx + HALF, cy + HALF);
 
@@ -631,41 +661,60 @@ void ofApp::drawBlobViews() {
 		ofFill();
 		ofDrawRectangle(-HALF, -HALF, S, S);
 
-		// grid lines at 0
+		// axes
 		ofSetColor(COL_GRID);
 		ofNoFill();
-		ofDrawLine(0, -HALF, 0, HALF);
-		ofDrawLine(-HALF, 0, HALF, 0);
+		ofDrawLine(0, -HALF, 0, HALF);          // vertical axis (x=0)
+		ofDrawLine(-HALF, py(0), HALF, py(0));  // horizontal axis (y=0, may be at bottom)
 
-		// 0.5m grid
+		// grid lines every 0.5 m
 		ofSetColor(35);
-		for (float g = 0.5f; g < RANGE; g += 0.5f) {
-			float px = wp(g);
-			ofDrawLine(px, -HALF, px, HALF);
-			ofDrawLine(-px, -HALF, -px, HALF);
-			ofDrawLine(-HALF, wpV(g), HALF, wpV(g));
-			ofDrawLine(-HALF, wpV(-g), HALF, wpV(-g));
+		for (float g = 0.5f; g <= xR; g += 0.5f) {
+			float xp = px(g);
+			ofDrawLine( xp, -HALF,  xp, HALF);
+			ofDrawLine(-xp, -HALF, -xp, HALF);
+		}
+		for (float g = (yMin < 0 ? -floorf(-yMin / 0.5f) * 0.5f : 0.5f); g <= yMax; g += 0.5f) {
+			if (g == 0.f) continue;
+			float yp = py(g);
+			ofDrawLine(-HALF, yp, HALF, yp);
 		}
 
-		// occupation/activity bars along bottom edge
-		float barH = 6.f;
-		ofSetColor(COL_OCC, 180);
-		ofFill();
-		ofDrawRectangle(-HALF, HALF - barH * 2 - 2, leapOccupation * S, barH);
-		ofSetColor(COL_ACT, 180);
-		ofDrawRectangle(-HALF, HALF - barH, leapActivity * S, barH);
+		// stats bars — occupation, activity, stress — along bottom edge with labels
+		const float barH  = 8.f;
+		const float barGap = 2.f;
+		struct StatBar { const char* label; float val; float maxVal; ofColor col; };
+		StatBar statBars[] = {
+			{ "occ",    leapOccupation,            1.f,        COL_OCC    },
+			{ "act",    activity,                  1.f,        COL_ACT    },
+			{ "stress", stress,                    STRESS_MAX, COL_STRESS },
+		};
+		int nBars = 3;
+		float barY = HALF - nBars * (barH + barGap);
+		for (int si = 0; si < nBars; si++) {
+			auto & sb = statBars[si];
+			float fillW = ofClamp(sb.val / sb.maxVal, 0.f, 1.f) * S;
+			// background track
+			ofSetColor(30);
+			ofFill();
+			ofDrawRectangle(-HALF, barY, S, barH);
+			// filled bar
+			ofSetColor(sb.col, 180);
+			ofDrawRectangle(-HALF, barY, fillW, barH);
+			// label + value
+			ofSetColor(sb.col, 220);
+			ofDrawBitmapString(string(sb.label) + " " + ofToString(sb.val, 2),
+			                   -HALF + 3, barY + barH - 1);
+			barY += barH + barGap;
+		}
 
 		// blobs
-		for (int i = 0; i < N_BLOBS; i++) {
-			float angleRad = ofDegToRad(blobs[i].angle);
-			float bx = wp(blobX(blobs[i]));
-			float by = wpV(blobY(blobs[i]));
-
-			// clip to view
+		for (auto & blob : blobs) {
+			float bx = px(blobX(blob));
+			float by = py(blobY(blob));
 			if (fabsf(bx) > HALF || fabsf(by) > HALF) continue;
 
-			float spd  = blobs[i].speed;
-			float alpha = ofMap(spd, 0.f, 2.f, 80.f, 255.f, true);
+			float alpha = ofMap(blob.speed, 0.f, 2.f, 80.f, 255.f, true);
 			ofSetColor(COL_BLOB, (int)alpha);
 			ofFill();
 			ofDrawCircle(bx, by, 6.f);
@@ -673,7 +722,7 @@ void ofApp::drawBlobViews() {
 			ofNoFill();
 			ofDrawCircle(bx, by, 6.f);
 			ofSetColor(COL_BLOB);
-			ofDrawBitmapString(ofToString(i), bx + 8, by + 4);
+			ofDrawBitmapString(ofToString(blob.index), bx + 8, by + 4);
 		}
 
 		// frame + title
@@ -685,13 +734,15 @@ void ofApp::drawBlobViews() {
 		ofPopMatrix();
 	};
 
-	// Top-down view: X=height, Y=dist·sin(angle)  (horizontal offset from line)
-	drawView(baseX, baseY, "top",
-		[](const Blob & b) { return b.height; },
-		[](const Blob & b) { return b.dist * sinf(ofDegToRad(b.angle)); });
-
-	// Side view: X=height, Y=dist·cos(angle)  (height above line, world up)
-	drawView(baseX + S + 10.f, baseY, "side",
-		[](const Blob & b) { return b.height; },
+	// Top-down view: polar cross-section — X = dist·sin(angle), Y = dist·cos(angle)
+	// Symmetric on both axes.
+	drawView(baseX, baseY, "top (dist/angle)", RANGE, -RANGE, RANGE,
+		[](const Blob & b) { return b.dist * sinf(ofDegToRad(b.angle)); },
 		[](const Blob & b) { return b.dist * cosf(ofDegToRad(b.angle)); });
+
+	// Side view: X = dist·sin(angle) (horizontal), Y = height (always ≥ 0)
+	// Y grid starts at 0 (bottom of view).
+	drawView(baseX + S + 10.f, baseY, "side (h / dist·angle)", RANGE, 0.f, RANGE,
+		[](const Blob & b) { return b.dist * sinf(ofDegToRad(b.angle)); },
+		[](const Blob & b) { return b.height; });
 }

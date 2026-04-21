@@ -33,28 +33,60 @@ void ofApp::updateModSystem() {
     }
 
     // ── Mod routes — apply to base param values ───────────────────────────────
-    // Helpers to look up min/max from the UI metadata
-    auto paramMin = [&](const string & n) -> float {
-        for (auto & e : settings["ui"])
-            if (e.value("name","") == n) return e.value("min", -1e9f);
-        return -1e9f;
-    };
-    auto paramMax = [&](const string & n) -> float {
-        for (auto & e : settings["ui"])
-            if (e.value("name","") == n) return e.value("max",  1e9f);
-        return  1e9f;
-    };
+    // Build param-range lookup once per frame instead of scanning per route.
+    struct ParamRange { float min = -1e9f; float max = 1e9f; };
+    map<string, ParamRange> paramRanges;
+    if (settings.contains("ui")) {
+        for (auto & e : settings["ui"]) {
+            string n = e.value("name", "");
+            if (!n.empty())
+                paramRanges[n] = { e.value("min", -1e9f), e.value("max", 1e9f) };
+        }
+    }
+    auto paramMin = [&](const string & n) { auto it = paramRanges.find(n); return it != paramRanges.end() ? it->second.min : -1e9f; };
+    auto paramMax = [&](const string & n) { auto it = paramRanges.find(n); return it != paramRanges.end() ? it->second.max :  1e9f; };
 
     // ── Decay leap accumulators ───────────────────────────────────────────────
-    float occDecay = vp.value("leapOccupationDecay", 1.f);
-    float actDecay = vp.value("leapActivityDecay",   1.f);
-    leapOccupation = ofClamp(leapOccupation - occDecay * dt, 0.f, 1.f);
-    leapActivity   = ofClamp(leapActivity   - actDecay * dt, 0.f, 1.f);
-    oscInputValues["/leap/occupation#0"] = leapOccupation;
-    oscInputValues["/leap/activity#0"]   = leapActivity;
+    float occDecay    = vp.value("leapOccupationDecay", 1.f);
+    float stressDecay = vp.value("leapStressDecay",    1.f);
+    leapOccupation = ofClamp(leapOccupation - occDecay    * dt, 0.f, 1e9f);
+    stress         = std::max(0.f, stress   - stressDecay * dt);
 
-    // ── Poll OSC receiver ─────────────────────────────────────────────────────
-    while (oscReceiver.hasWaitingMessages()) {
+
+    oscInputValues["/leap/occupation#0"] = leapOccupation;
+    oscInputValues["/leap/activity#0"]   = activity;
+    oscInputValues["/leap/stress#0"]     = stress;
+
+    // ── Cache oscInputs array once — avoids deep-copying the JSON array on every lookup ──
+    static const ofJson emptyArr = ofJson::array();
+    const ofJson & oscInputsCfg = vp.contains("oscInputs") ? vp["oscInputs"] : emptyArr;
+
+    // Remap a raw value using an oscInputs config entry.
+    // Normalises via inMin/inMax, applies a named curve, then scales to outMin/outMax.
+    // Supported curves: linear (default), sin, sqrt, quad, cubic, smoothstep
+    auto applyRemap = [](float raw, const ofJson & inp) -> float {
+        float inMin  = inp.value("inMin",  0.f);
+        float inMax  = inp.value("inMax",  1.f);
+        float outMin = inp.value("outMin", 0.f);
+        float outMax = inp.value("outMax", 1.f);
+        string curve = inp.value("curve",  string("linear"));
+        float t = ofClamp(ofMap(raw, inMin, inMax, 0.f, 1.f), 0.f, 1.f);
+        if      (curve == "sin")        t = sinf(t * glm::half_pi<float>());
+        else if (curve == "sqrt")       t = sqrtf(t);
+        else if (curve == "quad")       t = t * t;
+        else if (curve == "cubic")      t = t * t * t;
+        else if (curve == "smoothstep") t = t * t * (3.f - 2.f * t);
+        return ofMap(t, 0.f, 1.f, outMin, outMax);
+    };
+
+    // ── Process incoming OSC messages — capped per frame to prevent backlog stalls ──
+    // Messages are processed inline (no intermediate vector) to avoid allocation overhead.
+    // blobMap collects blob data; after the loop, blobs not seen this batch are dropped.
+    static const int MAX_OSC_PER_FRAME = 64;
+    map<int, Blob> blobMap;
+    bool anyLeapMsg = false;
+
+    for (int msgCount = 0; msgCount < MAX_OSC_PER_FRAME && oscReceiver.hasWaitingMessages(); ++msgCount) {
         ofxOscMessage msg;
         oscReceiver.getNextMessage(msg);
         if (msg.getNumArgs() < 1) continue;
@@ -62,63 +94,133 @@ void ofApp::updateModSystem() {
 
         // /leap/stats  arg0=occupation  arg1=activity
         if (addr == "/leap/stats" && msg.getNumArgs() >= 2) {
-            leapOccupation = ofClamp(leapOccupation + msg.getArgAsFloat(0), 0.f, 1.f);
-            leapActivity   = ofClamp(leapActivity   + msg.getArgAsFloat(1), 0.f, 1.f);
+            leapOccupation = std::max(0.f, leapOccupation + msg.getArgAsFloat(0));
+            activity   = msg.getArgAsFloat(1);
+            stress += activity;
             oscInputValues["/leap/occupation#0"] = leapOccupation;
-            oscInputValues["/leap/activity#0"]   = leapActivity;
+            oscInputValues["/leap/activity#0"]   = activity;
+            anyLeapMsg = true;
             continue;
         }
 
         // /leap/blob/<i>/position  arg0=dist  arg1=height  arg2=angle
         // /leap/blob/<i>/velocity  arg0=vx    arg1=vy      arg2=vz    arg3=speed
-        if (addr.substr(0, 11) == "/leap/blob/") {
+        if (addr.size() > 11 && addr.substr(0, 11) == "/leap/blob/") {
             size_t slash = addr.find('/', 11);
             if (slash != string::npos) {
-                int blobIdx = ofToInt(addr.substr(11, slash - 11));
-                string type = addr.substr(slash + 1);
-                if (blobIdx >= 0 && blobIdx < N_BLOBS) {
-                    string pfx = "/leap/blob/" + ofToString(blobIdx) + "/";
-                    if (type == "position" && msg.getNumArgs() >= 3) {
-                        blobs[blobIdx].dist   = msg.getArgAsFloat(0);
-                        blobs[blobIdx].height = msg.getArgAsFloat(1);
-                        blobs[blobIdx].angle  = msg.getArgAsFloat(2);
-                        oscInputValues[pfx + "dist#0"]   = blobs[blobIdx].dist;
-                        oscInputValues[pfx + "height#0"] = blobs[blobIdx].height;
-                        oscInputValues[pfx + "angle#0"]  = blobs[blobIdx].angle;
-                    } else if (type == "velocity" && msg.getNumArgs() >= 4) {
-                        blobs[blobIdx].vx    = msg.getArgAsFloat(0);
-                        blobs[blobIdx].vy    = msg.getArgAsFloat(1);
-                        blobs[blobIdx].vz    = msg.getArgAsFloat(2);
-                        blobs[blobIdx].speed = msg.getArgAsFloat(3);
-                        oscInputValues[pfx + "vx#0"]    = blobs[blobIdx].vx;
-                        oscInputValues[pfx + "vy#0"]    = blobs[blobIdx].vy;
-                        oscInputValues[pfx + "vz#0"]    = blobs[blobIdx].vz;
-                        oscInputValues[pfx + "speed#0"] = blobs[blobIdx].speed;
-                    }
+                int    blobIdx = ofToInt(addr.substr(11, slash - 11));
+                string type    = addr.substr(slash + 1);
+                Blob & b = blobMap[blobIdx];
+                b.index  = blobIdx;
+                if (type == "position" && msg.getNumArgs() >= 3) {
+                    b.dist   = msg.getArgAsFloat(0);
+                    b.height = msg.getArgAsFloat(1);
+                    b.angle  = msg.getArgAsFloat(2);
+                } else if (type == "velocity" && msg.getNumArgs() >= 4) {
+                    b.vx    = msg.getArgAsFloat(0);
+                    b.vy    = msg.getArgAsFloat(1);
+                    b.vz    = msg.getArgAsFloat(2);
+                    b.speed = msg.getArgAsFloat(3);
                 }
+                anyLeapMsg = true;
             }
             continue;
         }
 
         // Generic oscInputs remapping (configured in preset)
-        for (auto & inp : vp.value("oscInputs", ofJson::array())) {
+        for (auto & inp : oscInputsCfg) {
             if (inp.value("address", "") == addr) {
-                int   argIdx = inp.value("argIndex", 0);
+                int argIdx = inp.value("argIndex", 0);
                 if (argIdx >= msg.getNumArgs()) continue;
-                float raw    = msg.getArgAsFloat(argIdx);
-                float inMin  = inp.value("inMin",  0.f);
-                float inMax  = inp.value("inMax",  1.f);
-                float outMin = inp.value("outMin", 0.f);
-                float outMax = inp.value("outMax", 1.f);
                 string key = addr + "#" + ofToString(argIdx);
-                oscInputValues[key] = ofMap(raw, inMin, inMax, outMin, outMax, true);
+                oscInputValues[key] = applyRemap(msg.getArgAsFloat(argIdx), inp);
             }
         }
-    }
+    } // end message loop
 
-    // Reload routes from preset JSON (cheap for typical route counts)
+    if (anyLeapMsg) {
+        // Rebuild blobs vector — only blobs seen this batch survive
+        blobs.clear();
+        for (auto & kv : blobMap) {
+            blobs.push_back(kv.second);
+            const Blob & b = blobs.back();
+            string pfx = "/leap/blob/" + ofToString(b.index) + "/";
+            oscInputValues[pfx + "dist#0"]   = b.dist;
+            oscInputValues[pfx + "height#0"] = b.height;
+            oscInputValues[pfx + "angle#0"]  = b.angle;
+            oscInputValues[pfx + "vx#0"]     = b.vx;
+            oscInputValues[pfx + "vy#0"]     = b.vy;
+            oscInputValues[pfx + "vz#0"]     = b.vz;
+            oscInputValues[pfx + "speed#0"]  = b.speed;
+        }
+
+        // sort blobs ascending by dist (closest first)
+        std::sort(blobs.begin(), blobs.end(),
+                  [](const Blob & a, const Blob & b) { return a.dist < b.dist; });
+
+        if (blobs.size()) {
+            activeBlobs["closest"] = blobs[0];
+        }
+        activeBlobs["x"] = Blob();
+        activeBlobs["x"].index = -1;
+
+        activeBlobs["y"] = Blob();
+        activeBlobs["y"].index = -1;
+
+        map<string,size_t> nBlobsSide;
+        nBlobsSide.insert(std::make_pair("x",0));
+        nBlobsSide.insert(std::make_pair("y",0));
+
+        for (auto& blob : blobs) {
+            float a = blob.angle - blobGroupAngleBegin;
+            if (a < -180){
+                a += 360;
+            }
+            string side ="";
+            if((a > 0 && a < 90) || (a > -180 && a < -90)){
+                side = "x";
+            }else{
+                side = "y";
+            }
+            if(nBlobsSide[side] < maxBlobsPerSide){
+                    activeBlobs[side].index = 0;
+                    activeBlobs[side].dist = blob.dist;
+                    activeBlobs[side].height = blob.height;
+                    activeBlobs[side].speed = blob.speed;
+            }
+            for (auto& b : nBlobsSide) {
+                activeBlobs[b.first].dist /= b.second;
+                activeBlobs[b.first].height /= b.second;
+                activeBlobs[b.first].speed /= b.second;
+            }
+        } // end for blob
+
+        // Publish activeBlobs into oscInputValues, applying any remapping
+        // configured in oscInputs (same mechanism as raw OSC messages).
+        static const ofJson emptyObj = ofJson::object();
+        auto findInpConfig = [&](const string & addr) -> const ofJson & {
+            for (auto & inp : oscInputsCfg)
+                if (inp.value("address", "") == addr) return inp;
+            return emptyObj;
+        };
+        for (auto & kv : activeBlobs) {
+            string pfx = "/leap/active/" + kv.first + "/";
+            oscInputValues[pfx + "dist#0"]   = applyRemap(kv.second.dist,   findInpConfig(pfx + "dist"));
+            oscInputValues[pfx + "height#0"] = applyRemap(kv.second.height, findInpConfig(pfx + "height"));
+            oscInputValues[pfx + "angle#0"]  = applyRemap(kv.second.angle,  findInpConfig(pfx + "angle"));
+            oscInputValues[pfx + "speed#0"]  = applyRemap(kv.second.speed,  findInpConfig(pfx + "speed"));
+            oscInputValues[pfx + "vx#0"]     = applyRemap(kv.second.vx,     findInpConfig(pfx + "vx"));
+            oscInputValues[pfx + "vy#0"]     = applyRemap(kv.second.vy,     findInpConfig(pfx + "vy"));
+            oscInputValues[pfx + "vz#0"]     = applyRemap(kv.second.vz,     findInpConfig(pfx + "vz"));
+        }
+
+    } // end if (!incoming.empty())
+
+    // Reload routes from preset JSON
+    static const ofJson emptyRoutes = ofJson::array();
+    const ofJson & routesCfg = vp.contains("modRoutes") ? vp["modRoutes"] : emptyRoutes;
     modRoutes.clear();
-    for (auto & r : vp.value("modRoutes", ofJson::array())) {
+    for (auto & r : routesCfg) {
         ModRoute mr;
         mr.lfo         = r.value("lfo",         0);
         mr.oscAddress  = r.value("oscAddress",  string(""));
@@ -162,4 +264,46 @@ void ofApp::updateModSystem() {
     // targetFrequency feeds phaseAdderTarget — override when a route modulates it
     float effFreq = eff.count("targetFrequency") ? eff["targetFrequency"] : (float)targetFrequency;
     phaseAdderTarget = (effFreq / (float)sampleRate) * glm::two_pi<float>();
+}
+
+//--------------------------------------------------------------
+void ofApp::updatePresetTransitions() {
+    float now = ofGetElapsedTimef();
+    if (now < transitionCooldown) return;
+
+    auto & vp = settings["presets"][currentPreset];
+    auto transitions = vp.value("transitions", ofJson::array());
+    if (transitions.empty()) return;
+
+    string nextPreset;
+
+    for (auto & tr : transitions) {
+        string cond = tr.value("condition", "");
+        bool triggered = false;
+
+        if (cond == "stress") {
+            triggered = stress >= tr.value("threshold", 1e9f);
+        } else if (cond == "time") {
+            triggered = (now - presetEnterTime) >= tr.value("duration", 1e9f);
+        }
+
+        if (!triggered) continue;
+
+        // resolve target: string → direct, array → random pick
+        auto & tgt = tr["target"];
+        if (tgt.is_string()) {
+            nextPreset = tgt.get<string>();
+        } else if (tgt.is_array() && !tgt.empty()) {
+            int idx = (int)ofRandom(0, (float)tgt.size());
+            idx = ofClamp(idx, 0, (int)tgt.size() - 1);
+            nextPreset = tgt[idx].get<string>();
+        }
+        break; // first triggered transition wins
+    }
+
+    if (!nextPreset.empty() && settings["presets"].contains(nextPreset)) {
+        ofLogNotice("transition") << currentPreset << " -> " << nextPreset;
+        loadPreset(nextPreset);
+        transitionCooldown = now + 1.f; // 1 s cooldown after any switch
+    }
 }

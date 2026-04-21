@@ -57,6 +57,12 @@ void ofApp::sendStrobeState() {
 	syncPosUs = (int)(((long)syncPosUs + phaseOffsetUs) % periodUs);
 	if (syncPosUs < 0) syncPosUs += periodUs;
 
+	// Skip if the previous async send hasn't finished yet — avoids queuing up
+	// blocked sends when the Wemos is unreachable.
+	if (strobeSendFuture.valid() &&
+	    strobeSendFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+	    return;
+
 	ofxOscMessage m;
 	m.setAddress("/strobe/state");
 	m.addIntArg(onUs);
@@ -67,5 +73,8 @@ void ofApp::sendStrobeState() {
 	m.addIntArg(b);
 	m.addIntArg(brightness);
 	m.addIntArg(sync);
-	oscSender.sendMessage(m, false);
+
+	strobeSendFuture = std::async(std::launch::async, [this, m = std::move(m)]() mutable {
+	    oscSender.sendMessage(m, false);
+	});
 }

@@ -1,4 +1,6 @@
 #include "ofApp.h"
+#include <chrono>
+using namespace std::chrono;
 
 const float ofApp::OSC_SEND_INTERVAL = 0.008f; // 8 ms — ~120 Hz
 const float ofApp::VOL_BEZIER_H      = 80.f;  // pixels
@@ -62,7 +64,7 @@ void ofApp::setup() {
 
 	float w = waveVisDimensions.x - waveVisDimensions.y;
 	float rVis = waveVisDimensions.y * 0.5;
-	float ys[2] = { rVis*0.5 - 5, rVis * 1.5 + 5 };
+	float ys[2] = { rVis*0.5f - 5.f, rVis * 1.5f + 5.f };
 	for (int c = 0; c < 2; c++) {
 		bezierCenterY[c] = ys[c];
 		for (int i = 0; i < N_BEZIER_PTS; i++) {
@@ -110,18 +112,33 @@ void ofApp::setup() {
 	loadSettings();
 	connectOsc();
 	connectOscReceiver();
+
+	activeBlobs.insert(std::make_pair("closest", Blob()));
+	activeBlobs.insert(std::make_pair("x", Blob()));
+	activeBlobs.insert(std::make_pair("y", Blob()));
+	for(auto& blob:activeBlobs){
+	    blob.second.index = -1;
+	}
 }
 
 //--------------------------------------------------------------
 void ofApp::update() {
+    auto t0 = high_resolution_clock::now();
+    auto ms = [&](const char* label) {
+        auto dt = duration_cast<microseconds>(
+            high_resolution_clock::now() - t0).count();
+        if (dt > 8000) ofLogWarning("perf") << label << " " << dt << " us";
+        t0 = high_resolution_clock::now();
+    };
+
     ofSetWindowTitle(ofToString(ofGetFrameRate()));
-    // sync audio-thread scalars from preset JSON
     auto & vp = settings["presets"][currentPreset];
     freqMultiplierR = vp.value("freqMultiplierR", 1.f);
 
-    updateVolumeEnvelopes();
-    updateModSystem();   // must run before sendStrobeState so effParams is current
-    sendStrobeState();
+    updateVolumeEnvelopes();      ms("updateVolumeEnvelopes");
+    updateModSystem();            ms("updateModSystem");
+    updatePresetTransitions();    ms("updatePresetTransitions");
+    sendStrobeState();            ms("sendStrobeState");
 }
 
 //--------------------------------------------------------------

@@ -6,10 +6,11 @@ An [openFrameworks](https://openframeworks.cc/) application that generates stere
 
 - Stereo audio synthesis with independent L/R waveforms and frequency
 - Per-channel volume envelopes (looping, multiple waveform shapes, bezier editing)
-- Modulation matrix: LFOs or external OSC inputs routable to any parameter
+- Modulation matrix: LFOs or external OSC inputs routable to any parameter with curve shaping
 - WS2812 LED strobe control via OSC/UDP (Wemos D1 Mini firmware included)
 - Keyboard-navigable GUI with live parameter bars
-- JSON preset system
+- JSON preset system with automatic preset transitions (threshold or time-based)
+- Leap/blob tracker integration: spatial blob views, occupation / activity / stress accumulators
 
 ---
 
@@ -137,6 +138,8 @@ External float values arriving on the receiver port are mapped via `oscInputs` i
 
 `inMin/inMax` — expected input range.
 `outMin/outMax` — remapped output range fed into the mod matrix.
+`argIndex` — which argument of the OSC message to use (default 0). Multiple entries with the same address but different `argIndex` values let you map each argument independently.
+`curve` — optional shaping applied after normalisation. Options: `linear` (default), `sin`, `sqrt`, `quad`, `cubic`, `smoothstep`.
 
 ### Mod routes
 
@@ -156,11 +159,78 @@ Routes connect a source (LFO or OSC input) to a target parameter. They live in `
 |---|---|
 | `lfo` | LFO index 0–3 (used when `oscAddress` is absent) |
 | `oscAddress` | OSC address string (takes priority over `lfo`) |
+| `argIndex` | Which OSC argument to read (default 0) |
 | `target` | Parameter name (any key from the keyboard UI) |
 | `multiply` | `true` = `base × value`  `false` = `base + (value − 0.5) × 2 × depth` |
 | `depth` | Modulation depth for add mode |
 
 Modulated parameters are highlighted in cyan in the keyboard GUI. The bar shows the effective (post-modulation) position; a small `o` marks the base value.
+
+---
+
+## Leap / blob tracker integration
+
+The app receives spatial tracking data via OSC on the receiver port. Blob data is automatically exposed in the mod matrix under the following addresses:
+
+| Address | Description |
+|---|---|
+| `/leap/stats` arg 0/1 | Occupation / activity (% of foreground / changed pixels) |
+| `/leap/blob/<i>/position` args 0/1/2 | `dist` (m), `height` (m), `angle` (deg) |
+| `/leap/blob/<i>/velocity` args 0/1/2/3 | `vx`, `vy`, `vz` (m/s), `speed` (m/s) |
+
+Blobs are sorted by `dist` each frame. Only blobs present in the latest bundle are kept.
+
+### Active blob routing
+
+Three named blobs are derived each frame and available as mod route sources:
+
+| Key prefix | Description |
+|---|---|
+| `/leap/active/closest/` | Blob with smallest `dist` |
+| `/leap/active/x/` | Average of blobs on one angular side |
+| `/leap/active/y/` | Average of blobs on the opposite side |
+
+Each exposes `dist`, `height`, `angle`, `speed`, `vx`, `vy`, `vz` as `argIndex` 0. Add an `oscInputs` entry with a matching address to apply remapping or a curve.
+
+### Accumulators
+
+| oscInputValues key | Description |
+|---|---|
+| `/leap/occupation#0` | Accumulates each frame, decays at `leapOccupationDecay` /s |
+| `/leap/activity#0` | Raw per-frame value |
+| `/leap/stress#0` | Sums activity over time, decays at `leapStressDecay` /s |
+
+Decay rates are adjustable in the keyboard GUI under the **leap** section.
+
+---
+
+## Preset transitions
+
+Each preset can define automatic transitions in a `"transitions"` array. The first matching condition triggers a switch.
+
+```json
+"transitions": [
+  {
+    "condition": "stress",
+    "threshold": 15.0,
+    "target": "energetic"
+  },
+  {
+    "condition": "time",
+    "duration": 60.0,
+    "target": ["calm", "default", "slow"]
+  }
+]
+```
+
+| Field | Description |
+|---|---|
+| `condition` | `"stress"` triggers when stress ≥ threshold; `"time"` triggers after duration seconds |
+| `threshold` | Stress value that fires the transition (`stress` condition) |
+| `duration` | Seconds before switching (`time` condition) |
+| `target` | Preset name string, or array of names for a random pick |
+
+Stress resets to 0 on every preset load. A 1-second cooldown prevents cascading switches.
 
 ---
 

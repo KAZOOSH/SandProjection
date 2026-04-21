@@ -2,6 +2,8 @@
 
 #include "ofMain.h"
 #include "ofxOsc.h"
+#include <future>
+#include <chrono>
 
 class ofApp : public ofBaseApp{
 
@@ -77,7 +79,7 @@ class ofApp : public ofBaseApp{
 		bool   multiply   = false;
 	};
 
-	static const int N_MOD_LFOS = 4;
+	static const int N_MOD_LFOS = 2;
 	ModLFO           modLFOs[N_MOD_LFOS];
 	vector<ModRoute>   modRoutes;
 	map<string, float> effParams;   // effective values after mod-matrix, updated each frame
@@ -102,6 +104,10 @@ class ofApp : public ofBaseApp{
 		string currentPreset = "default";
 		ofJson settings;
 
+		float presetEnterTime    = 0.f; // wall-clock time when current preset was loaded
+		float transitionCooldown = 0.f; // prevents re-triggering immediately after a switch
+		void  updatePresetTransitions();
+
 	// OSC strobe control
 	ofxOscSender   oscSender;
 	ofxOscReceiver oscReceiver;
@@ -109,6 +115,9 @@ class ofApp : public ofBaseApp{
 
 	float lastOscSendTime = 0.0f;
 	static const float OSC_SEND_INTERVAL;
+
+	// Async strobe send — keeps blocking UDP sends off the main thread
+	std::future<void> strobeSendFuture;
 
 	map<string, float> oscInputValues; // compound key "address#argIndex" -> remapped value
 
@@ -118,6 +127,7 @@ class ofApp : public ofBaseApp{
 
 	// ── Leap blob tracking ────────────────────────────────────────────────────
 	struct Blob {
+		int   index  = 0;   // original blob index from OSC address
 		float dist   = 0.f; // perpendicular distance to query line (m)
 		float height = 0.f; // signed projection along line direction (m)
 		float angle  = 0.f; // rotation around line axis (deg)
@@ -126,13 +136,17 @@ class ofApp : public ofBaseApp{
 		float vz     = 0.f;
 		float speed  = 0.f;
 	};
-	static const int N_BLOBS = 4;
-	Blob  blobs[N_BLOBS];
+	vector<Blob> blobs; // rebuilt every frame from incoming bundle
+
+	size_t maxBlobsPerSide = 2; // TODO - json
+	float blobGroupAngleBegin = 0;
+	map<string,Blob> activeBlobs;
 
 	// Accumulated stats — increased by each /leap/stats frame value,
 	// decayed per second at rate leapOccupationDecay / leapActivityDecay.
 	float leapOccupation = 0.f;
-	float leapActivity   = 0.f;
+	float activity   = 0.f;
+	float stress = 0.f;
 
 	// snap-sync (mode 2) change detection
 	int   snapPrevOnUs   = -1;
