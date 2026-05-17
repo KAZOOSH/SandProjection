@@ -213,12 +213,14 @@ Each preset can define automatic transitions in a `"transitions"` array. The fir
   {
     "condition": "stress",
     "threshold": 15.0,
-    "target": "energetic"
+    "target": "energetic",
+    "transitionDuration": 3.0
   },
   {
     "condition": "time",
     "duration": 60.0,
-    "target": ["calm", "default", "slow"]
+    "target": ["calm", "default", "slow"],
+    "transitionDuration": 5.0
   }
 ]
 ```
@@ -229,8 +231,9 @@ Each preset can define automatic transitions in a `"transitions"` array. The fir
 | `threshold` | Stress value that fires the transition (`stress` condition) |
 | `duration` | Seconds before switching (`time` condition) |
 | `target` | Preset name string, or array of names for a random pick |
+| `transitionDuration` | Seconds to crossfade all parameters from old to new preset (default 0 = instant) |
 
-Stress resets to 0 on every preset load. A 1-second cooldown prevents cascading switches.
+Stress resets to 0 on every preset load. A 1-second cooldown prevents cascading switches. During a crossfade all numeric parameters (volume, frequency, envelope ranges, strobe settings, mod depths, etc.) interpolate smoothly using a smoothstep curve.
 
 ---
 

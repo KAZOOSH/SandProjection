@@ -29,8 +29,8 @@ void ofApp::updateVolumeEnvelopes() {
         // remap envelope output from [0,1] to [envMin, envMax]
         const string minKeys[2] = { "volEnvMinL", "volEnvMinR" };
         const string maxKeys[2] = { "volEnvMaxL", "volEnvMaxR" };
-        float envMin = vp.value(minKeys[c], 0.f);
-        float envMax = vp.value(maxKeys[c], 1.f);
+        float envMin = effParams.count(minKeys[c]) ? effParams.at(minKeys[c]) : vp.value(minKeys[c], 0.f);
+        float envMax = effParams.count(maxKeys[c]) ? effParams.at(maxKeys[c]) : vp.value(maxKeys[c], 1.f);
         volumeModulator[c] = ofMap(sample, 0.f, 1.f, envMin, envMax);
     }
 }
@@ -38,8 +38,8 @@ void ofApp::updateVolumeEnvelopes() {
 //--------------------------------------------------------------
 void ofApp::audioOut(ofSoundBuffer & buffer) {
 	// snapshot all main-thread values once per buffer
-	float vL     = effVolumeL;    // base volume after mod-matrix
-	float vR     = effVolumeR;
+	float vL     = effVolumeL*volumeFrequencyMultiplier;    // base volume after mod-matrix
+	float vR     = effVolumeR*volumeFrequencyMultiplier;
 	float vModL  = volumeModulator[0]; // vol-envelope multiplier (applied on top)
 	float vModR  = volumeModulator[1];
 	float fMulR  = effFreqMultR;

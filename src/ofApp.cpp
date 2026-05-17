@@ -213,8 +213,8 @@ void ofApp::draw() {
 			float bottom  = volBezierCenterY[c] + halfH;  // y for vol=0
 			float top     = volBezierCenterY[c] - halfH;  // y for vol=1
 			int   wf      = cp.value(wfKeys[c],  4);
-			float envMin  = cp.value(minKeys[c], 0.f);
-			float envMax  = cp.value(maxKeys[c], 1.f);
+			float envMin  = effParams.count(minKeys[c]) ? effParams.at(minKeys[c]) : cp.value(minKeys[c], 0.f);
+			float envMax  = effParams.count(maxKeys[c]) ? effParams.at(maxKeys[c]) : cp.value(maxKeys[c], 1.f);
 			float envMinY = ofMap(envMin, 0.f, 1.f, bottom, top);
 			float envMaxY = ofMap(envMax, 0.f, 1.f, bottom, top);
 
@@ -509,6 +509,10 @@ void ofApp::frequencyChanged(float & freq) {
 		lAudioPos  = 0;
 		rAudioPos  = 0;
 	}
+
+    volumeFrequencyMultiplier = ofMap(freq, targetFrequency.getMin(), targetFrequency.getMax(), 1.0, volumeFrequencyMultiplierMin,true);
+    volumeFrequencyMultiplier = powf(volumeFrequencyMultiplier, volumeFrequencyMultiplierShaper);
+
 }
 
 //--------------------------------------------------------------

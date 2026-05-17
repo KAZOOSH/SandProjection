@@ -49,7 +49,7 @@ void ofApp::updateModSystem() {
     // ── Decay leap accumulators ───────────────────────────────────────────────
     float occDecay    = vp.value("leapOccupationDecay", 1.f);
     float stressDecay = vp.value("leapStressDecay",    1.f);
-    leapOccupation = ofClamp(leapOccupation - occDecay    * dt, 0.f, 1e9f);
+    //leapOccupation = ofClamp(leapOccupation - occDecay    * dt, 0.f, 1e9f);
     stress         = std::max(0.f, stress   - stressDecay * dt);
 
 
@@ -76,6 +76,7 @@ void ofApp::updateModSystem() {
         else if (curve == "quad")       t = t * t;
         else if (curve == "cubic")      t = t * t * t;
         else if (curve == "smoothstep") t = t * t * (3.f - 2.f * t);
+        else if (curve == "pow")        t = powf(t, inp.value("exponent", 2.f));
         return ofMap(t, 0.f, 1.f, outMin, outMax);
     };
 
@@ -94,7 +95,7 @@ void ofApp::updateModSystem() {
 
         // /leap/stats  arg0=occupation  arg1=activity
         if (addr == "/leap/stats" && msg.getNumArgs() >= 2) {
-            leapOccupation = std::max(0.f, leapOccupation + msg.getArgAsFloat(0));
+            leapOccupation = msg.getArgAsFloat(0);
             activity   = msg.getArgAsFloat(1);
             stress += activity;
             oscInputValues["/leap/occupation#0"] = leapOccupation;
@@ -158,9 +159,7 @@ void ofApp::updateModSystem() {
         std::sort(blobs.begin(), blobs.end(),
                   [](const Blob & a, const Blob & b) { return a.dist < b.dist; });
 
-        if (blobs.size()) {
-            activeBlobs["closest"] = blobs[0];
-        }
+        activeBlobs["closest"] = blobs.empty() ? ([]{ Blob b; b.index = -1; return b; }()) : blobs[0];
         activeBlobs["x"] = Blob();
         activeBlobs["x"].index = -1;
 
@@ -187,6 +186,7 @@ void ofApp::updateModSystem() {
                     activeBlobs[side].dist = blob.dist;
                     activeBlobs[side].height = blob.height;
                     activeBlobs[side].speed = blob.speed;
+                    nBlobsSide[side]++;
             }
             for (auto& b : nBlobsSide) {
                 activeBlobs[b.first].dist /= b.second;
@@ -205,6 +205,12 @@ void ofApp::updateModSystem() {
         };
         for (auto & kv : activeBlobs) {
             string pfx = "/leap/active/" + kv.first + "/";
+            if (kv.second.index < 0) {
+                // no blob on this slot — remove keys so route fallback/default takes effect
+                for (auto & suffix : { "dist#0","height#0","angle#0","speed#0","vx#0","vy#0","vz#0" })
+                    oscInputValues.erase(pfx + suffix);
+                continue;
+            }
             oscInputValues[pfx + "dist#0"]   = applyRemap(kv.second.dist,   findInpConfig(pfx + "dist"));
             oscInputValues[pfx + "height#0"] = applyRemap(kv.second.height, findInpConfig(pfx + "height"));
             oscInputValues[pfx + "angle#0"]  = applyRemap(kv.second.angle,  findInpConfig(pfx + "angle"));
@@ -241,15 +247,41 @@ void ofApp::updateModSystem() {
     };
     for (auto & route : modRoutes) {
         string oscKey = route.oscAddress + "#" + ofToString(route.oscArgIndex);
+        float neutralVal = route.multiply ? 1.0f : 0.5f;
+        float fallback = neutralVal;
+        for (auto & inp : oscInputsCfg) {
+            if (inp.value("address", "") == route.oscAddress &&
+                inp.value("argIndex", 0) == route.oscArgIndex &&
+                inp.contains("default")) {
+                fallback = inp.value("default", neutralVal);
+                break;
+            }
+        }
         float lfoVal = route.oscAddress.empty()
             ? modLFOs[route.lfo].value
-            : (oscInputValues.count(oscKey) ? oscInputValues.at(oscKey) : 0.f);
+            : (oscInputValues.count(oscKey) ? oscInputValues.at(oscKey) : fallback);
         float base   = getEff(route.target);
         float result = route.multiply
             ? base * lfoVal
             : ofClamp(base + (lfoVal - 0.5f) * 2.f * route.depth,
                       paramMin(route.target), paramMax(route.target));
         eff[route.target] = result;
+    }
+
+    // Smooth preset transition: blend snapshot values toward new preset
+    if (inTransition) {
+        float elapsed = ofGetElapsedTimef() - transitionStartTime;
+        float t = ofClamp(elapsed / transitionDurationSec, 0.f, 1.f);
+        t = t * t * (3.f - 2.f * t); // smoothstep
+        if (t >= 1.f) {
+            inTransition = false;
+            transitionFromParams.clear();
+        } else {
+            for (auto & kv : transitionFromParams) {
+                float toVal = eff.count(kv.first) ? eff.at(kv.first) : getUiParamValue(kv.first);
+                eff[kv.first] = ofLerp(kv.second, toVal, t);
+            }
+        }
     }
 
     // Keep a copy for the GUI
@@ -276,6 +308,7 @@ void ofApp::updatePresetTransitions() {
     if (transitions.empty()) return;
 
     string nextPreset;
+    float  nextDuration = 0.f;
 
     for (auto & tr : transitions) {
         string cond = tr.value("condition", "");
@@ -298,12 +331,13 @@ void ofApp::updatePresetTransitions() {
             idx = ofClamp(idx, 0, (int)tgt.size() - 1);
             nextPreset = tgt[idx].get<string>();
         }
+        nextDuration = tr.value("transitionDuration", 0.f);
         break; // first triggered transition wins
     }
 
     if (!nextPreset.empty() && settings["presets"].contains(nextPreset)) {
         ofLogNotice("transition") << currentPreset << " -> " << nextPreset;
-        loadPreset(nextPreset);
-        transitionCooldown = now + 1.f; // 1 s cooldown after any switch
+        startPresetTransition(nextPreset, nextDuration);
+        transitionCooldown = now + 1.f;
     }
 }

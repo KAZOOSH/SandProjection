@@ -18,8 +18,8 @@ void ofApp::sendStrobeState() {
 	auto effOr = [&](const string & key, float def) -> float {
 		return effParams.count(key) ? effParams.at(key) : p.value(key, def);
 	};
-	float freqRatio   = effOr("strobeRatio",     1.0f);
-	float strobeFreq  = (float)targetFrequency * freqRatio;
+	float freqRatio   = effOr("strobeRatio",      1.0f);
+	float strobeFreq  = effOr("targetFrequency", (float)targetFrequency) * freqRatio;
 	float dutyRatio   = ofClamp(effOr("strobeDutyRatio", 0.5f), 0.01f, 0.99f);
 	int   periodUs    = (strobeFreq > 0.01f) ? (int)(1000000.0f / strobeFreq) : 100000;
 	int   onUs        = (int)(periodUs * dutyRatio);

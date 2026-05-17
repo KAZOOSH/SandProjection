@@ -104,9 +104,15 @@ class ofApp : public ofBaseApp{
 		string currentPreset = "default";
 		ofJson settings;
 
-		float presetEnterTime    = 0.f; // wall-clock time when current preset was loaded
-		float transitionCooldown = 0.f; // prevents re-triggering immediately after a switch
+		float presetEnterTime    = 0.f;
+		float transitionCooldown = 0.f;
 		void  updatePresetTransitions();
+		void  startPresetTransition(const string & toPreset, float duration);
+
+		map<string, float> transitionFromParams;
+		float transitionStartTime   = 0.f;
+		float transitionDurationSec = 0.f;
+		bool  inTransition          = false;
 
 	// OSC strobe control
 	ofxOscSender   oscSender;
@@ -139,7 +145,7 @@ class ofApp : public ofBaseApp{
 	vector<Blob> blobs; // rebuilt every frame from incoming bundle
 
 	size_t maxBlobsPerSide = 2; // TODO - json
-	float blobGroupAngleBegin = 0;
+	float blobGroupAngleBegin = 45;
 	map<string,Blob> activeBlobs;
 
 	// Accumulated stats — increased by each /leap/stats frame value,
@@ -186,6 +192,9 @@ class ofApp : public ofBaseApp{
 	float          volLoopSecPrev[2]   = {4.f, 4.f};
 	float          volumeModulator[2]  = {1.f, 1.f}; // written main thread, read audio thread
 	float           volumeModulatorStaticVal[2] = {1.0f,1.0f};
+	float           volumeFrequencyMultiplier = 1.0;
+	float           volumeFrequencyMultiplierMin = 0.1;
+	float           volumeFrequencyMultiplierShaper = 2;
 
 	void rebuildVolBezierLine(int c);
 	void drawVolBezierLine(int c, float envMin, float envMax);

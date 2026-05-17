@@ -77,8 +77,10 @@ void ofApp::drawEnvelopeLissajous() {
 	// bezier case reads from volBezierLUT — rebuilt only when bezier points change
 	auto envAt = [&](int c, float t) -> float {
 		int   wf   = vp.value(c == 0 ? "volWaveformL" : "volWaveformR", 3);
-		float eMin = vp.value(c == 0 ? "volEnvMinL"   : "volEnvMinR",   0.f);
-		float eMax = vp.value(c == 0 ? "volEnvMaxL"   : "volEnvMaxR",   1.f);
+		string eMinKey = c == 0 ? "volEnvMinL" : "volEnvMinR";
+		string eMaxKey = c == 0 ? "volEnvMaxL" : "volEnvMaxR";
+		float eMin = effParams.count(eMinKey) ? effParams.at(eMinKey) : vp.value(eMinKey, 0.f);
+		float eMax = effParams.count(eMaxKey) ? effParams.at(eMaxKey) : vp.value(eMaxKey, 1.f);
 		float raw  = 1.f;
 		switch (wf) {
 		case 0: raw = volumeModulatorStaticVal[c]; break;
@@ -417,14 +419,25 @@ void ofApp::drawModPanel() {
 			y += LINE_H;
 		} else {
 			for (auto & inp : inputs) {
-				string addr = inp.value("address", "");
-				float  val  = oscInputValues.count(addr) ? oscInputValues.at(addr) : 0.f;
-				string bar  = "[";
-				int    bp   = (int)(ofClamp(val, 0.f, 1.f) * (BAR_W - 1));
+				string addr   = inp.value("address", "");
+				int    argIdx = inp.value("argIndex", 0);
+				float  outMin = inp.value("outMin", 0.f);
+				float  outMax = inp.value("outMax", 1.f);
+				string key    = addr + "#" + ofToString(argIdx);
+				float  val    = oscInputValues.count(key) ? oscInputValues.at(key) : 0.f;
+				string bar    = "[";
+				float  t      = (outMax != outMin) ? ofClamp((val - outMin) / (outMax - outMin), 0.f, 1.f) : 0.f;
+				int    bp     = (int)(t * (BAR_W - 1));
 				for (int b = 0; b < BAR_W; b++) bar += (b == bp ? "|" : ".");
 				bar += "]";
-				string line = "  " + addr;
-				while ((int)line.size() < 24) line += " ";
+				// shorten address for display — keep last two path segments
+				string label = addr;
+				size_t sl = addr.rfind('/', addr.size() - 1);
+				if (sl != string::npos) sl = addr.rfind('/', sl - 1);
+				if (sl != string::npos) label = ".." + addr.substr(sl);
+				if (argIdx > 0) label += "[" + ofToString(argIdx) + "]";
+				string line = "  " + label;
+				while ((int)line.size() < 26) line += " ";
 				line += " v:" + ofToString(val, 3) + " " + bar;
 				ofSetColor(100, 200, 180);
 				ofDrawBitmapString(line, x, y);
@@ -448,17 +461,18 @@ void ofApp::drawModPanel() {
 				? ((route.lfo >= 0 && route.lfo < N_MOD_LFOS) ? modLFOs[route.lfo].value : 0.f)
 				: (oscInputValues.count(oscKey) ? oscInputValues.at(oscKey) : 0.f);
 			float base   = getUiParamValue(route.target);
-			float result = route.multiply
-				? base * srcVal
-				: base + (srcVal - 0.5f) * 2.f * route.depth;
+			float delta  = route.multiply
+				? base * srcVal - base
+				: (srcVal - 0.5f) * 2.f * route.depth;
 
 			string srcStr = route.oscAddress.empty()
 				? "LFO" + ofToString(route.lfo)
 				: route.oscAddress + "[" + ofToString(route.oscArgIndex) + "]";
 			string modeStr = route.multiply ? "mul" : ("add d:" + ofToString(route.depth, 2));
+			string deltaStr = (delta >= 0 ? "+" : "") + ofToString(delta, 3);
 			string line = "  " + srcStr + " [" + modeStr + "] -> " + route.target;
 			while ((int)line.size() < 38) line += " ";
-			line += "  eff:" + ofToString(result, 3);
+			line += "  d:" + deltaStr;
 
 			ofSetColor(200, 180, 100);
 			ofDrawBitmapString(line, x, y);
@@ -602,6 +616,8 @@ void ofApp::drawGui() {
 			y += LINE_H;
 		}
 	}
+	ofDrawBitmapString("volFreqMul:" + ofToString(volumeFrequencyMultiplier, 3),x,y);
+	y += LINE_H;
 	ofDrawBitmapString("occupation:" + ofToString(leapOccupation, 3),x,y);
 	y += LINE_H;
 	ofDrawBitmapString("activity:" + ofToString(activity, 3),x,y);
@@ -722,7 +738,10 @@ void ofApp::drawBlobViews() {
 			ofNoFill();
 			ofDrawCircle(bx, by, 6.f);
 			ofSetColor(COL_BLOB);
-			ofDrawBitmapString(ofToString(blob.index), bx + 8, by + 4);
+			ofDrawBitmapString(ofToString(blob.index)
+			    + " d:" + ofToString(blob.dist, 2)
+			    + " a:" + ofToString(blob.angle, 1),
+			    bx + 8, by + 4);
 		}
 
 		// frame + title
@@ -740,9 +759,13 @@ void ofApp::drawBlobViews() {
 		[](const Blob & b) { return b.dist * sinf(ofDegToRad(b.angle)); },
 		[](const Blob & b) { return b.dist * cosf(ofDegToRad(b.angle)); });
 
-	// Side view: X = dist·sin(angle) (horizontal), Y = height (always ≥ 0)
-	// Y grid starts at 0 (bottom of view).
-	drawView(baseX + S + 10.f, baseY, "side (h / dist·angle)", RANGE, 0.f, RANGE,
+	// Side view A: X = dist·sin(angle), Y = height
+	drawView(baseX + S + 10.f, baseY, "side A (h / dist·sin)", RANGE,  RANGE, 0.f,
 		[](const Blob & b) { return b.dist * sinf(ofDegToRad(b.angle)); },
+		[](const Blob & b) { return b.height; });
+
+	// Side view B: X = dist·cos(angle) (depth axis), Y = height
+	drawView(baseX + (S + 10.f) * 2.f, baseY, "side B (h / dist·cos)", RANGE, RANGE, 0.f,
+		[](const Blob & b) { return b.dist * cosf(ofDegToRad(b.angle)); },
 		[](const Blob & b) { return b.height; });
 }

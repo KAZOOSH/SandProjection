@@ -8,6 +8,8 @@ float ofApp::getUiParamValue(const string & name) {
 	if (name == "phaseOffset")     return phaseOffset;
 	if (name == "waveformL")       return waveformL;
 	if (name == "waveformR")       return waveformR;
+	if (name == "volumeFrequencyMultiplierMin")     return volumeFrequencyMultiplierMin;
+	if (name == "volumeFrequencyMultiplierShaper") return volumeFrequencyMultiplierShaper;
 	// JSON-backed params
 	if (settings.contains("presets") && settings["presets"].contains(currentPreset)) {
 		auto & v = settings["presets"][currentPreset][name];
@@ -44,9 +46,24 @@ void ofApp::setUiParamValue(const string & name, float val) {
 		}
 	}
 	float clamped = ofClamp(val, minV, maxV);
+
+	if (name == "volumeFrequencyMultiplierMin") {
+		volumeFrequencyMultiplierMin = clamped;
+		settings["volumeFrequencyMultiplierMin"] = clamped;
+		float f = targetFrequency;
+		frequencyChanged(f);
+		return;
+	}
+	if (name == "volumeFrequencyMultiplierShaper") {
+		volumeFrequencyMultiplierShaper = clamped;
+		settings["volumeFrequencyMultiplierShaper"] = clamped;
+		float f = targetFrequency;
+		frequencyChanged(f);
+		return;
+	}
+
 	auto & p = settings["presets"][currentPreset];
 	p[name] = (type == "int") ? ofJson((int)round(clamped)) : ofJson(clamped);
-
 }
 
 //--------------------------------------------------------------
@@ -81,7 +98,18 @@ void ofApp::saveSettings() {
 	p["phaseOffset"]     = (float)phaseOffset;
 	p["waveformL"]       = (int)waveformL;
 	p["waveformR"]       = (int)waveformR;
+	for (int c = 0; c < 2; c++) {
+		ofJson arrW = ofJson::array(), arrV = ofJson::array();
+		for (int i = 0; i < N_BEZIER_PTS; i++) {
+			arrW.push_back(bezierPts[c][i].pos.y);
+			arrV.push_back(volBezierPts[c][i].pos.y);
+		}
+		p[c == 0 ? "bezierL" : "bezierR"]       = arrW;
+		p[c == 0 ? "volBezierL" : "volBezierR"] = arrV;
+	}
 	// all other params already live in settings["presets"][currentPreset]
+	settings["volumeFrequencyMultiplierMin"]     = volumeFrequencyMultiplierMin;
+	settings["volumeFrequencyMultiplierShaper"] = volumeFrequencyMultiplierShaper;
 	ofSaveJson("settings.json", settings);
 }
 
@@ -102,6 +130,46 @@ void ofApp::loadSettings() {
 	phaseOffset     = getF("phaseOffset",     PI * 0.5f);
 	waveformL       = getI("waveformL",       0);
 	waveformR       = getI("waveformR",       0);
+	volumeFrequencyMultiplierMin     = settings.value("volumeFrequencyMultiplierMin",     0.1f);
+	volumeFrequencyMultiplierShaper = settings.value("volumeFrequencyMultiplierShaper", 2.0f);
+	for (int c = 0; c < 2; c++) {
+		const string keyW = (c == 0 ? "bezierL"    : "bezierR");
+		const string keyV = (c == 0 ? "volBezierL" : "volBezierR");
+		if (p.contains(keyW) && p[keyW].is_array())
+			for (int i = 0; i < N_BEZIER_PTS && i < (int)p[keyW].size(); i++)
+				bezierPts[c][i].pos.y = p[keyW][i].get<float>();
+		if (p.contains(keyV) && p[keyV].is_array())
+			for (int i = 0; i < N_BEZIER_PTS && i < (int)p[keyV].size(); i++)
+				volBezierPts[c][i].pos.y = p[keyV][i].get<float>();
+		rebuildVolBezierLine(c);
+	}
+	rebuildBezierLines();
+}
+
+//--------------------------------------------------------------
+void ofApp::startPresetTransition(const string & toPreset, float duration) {
+	transitionFromParams.clear();
+	for (auto & kv : effParams)
+		transitionFromParams[kv.first] = kv.second;
+	auto snapIfMissing = [&](const string & k, float v) {
+		if (!transitionFromParams.count(k)) transitionFromParams[k] = v;
+	};
+	snapIfMissing("volumeL",         (float)volumeL);
+	snapIfMissing("volumeR",         (float)volumeR);
+	snapIfMissing("targetFrequency", (float)targetFrequency);
+	snapIfMissing("phaseOffset",     (float)phaseOffset);
+	snapIfMissing("freqMultiplierR", freqMultiplierR);
+	if (settings.contains("ui")) {
+		for (auto & elem : settings["ui"]) {
+			string n = elem.value("name", "");
+			if (!n.empty() && n != "volumeFrequencyMultiplierMin" && n != "volumeFrequencyMultiplierShaper" && !transitionFromParams.count(n))
+				transitionFromParams[n] = getUiParamValue(n);
+		}
+	}
+	transitionStartTime   = ofGetElapsedTimef();
+	transitionDurationSec = duration;
+	inTransition          = (duration > 0.f);
+	loadPreset(toPreset);
 }
 
 //--------------------------------------------------------------
@@ -119,7 +187,25 @@ void ofApp::loadPreset(const string & name) {
 	phaseOffset     = getF("phaseOffset",     PI * 0.5f);
 	waveformL       = getI("waveformL",       0);
 	waveformR       = getI("waveformR",       0);
+	for (int c = 0; c < 2; c++) {
+		const string keyW = (c == 0 ? "bezierL"    : "bezierR");
+		const string keyV = (c == 0 ? "volBezierL" : "volBezierR");
+		if (p.contains(keyW) && p[keyW].is_array())
+			for (int i = 0; i < N_BEZIER_PTS && i < (int)p[keyW].size(); i++)
+				bezierPts[c][i].pos.y = p[keyW][i].get<float>();
+		if (p.contains(keyV) && p[keyV].is_array())
+			for (int i = 0; i < N_BEZIER_PTS && i < (int)p[keyV].size(); i++)
+				volBezierPts[c][i].pos.y = p[keyV][i].get<float>();
+		rebuildVolBezierLine(c);
+	}
+	rebuildBezierLines();
+
+	// When both channels share the same base frequency, reset phases so they start in sync.
+	if (fabsf(getF("freqMultiplierR", 1.f) - 1.f) < 0.001f) {
+		phase  = 0.f;
+		phaseR = 0.f;
+	}
 
 	presetEnterTime = ofGetElapsedTimef();
-	stress = 0.f; // reset stress on preset change so it doesn't immediately re-trigger
+	stress = 0.f;
 }

@@ -1,12 +1,21 @@
 {
   "oscReceiver": { "port": 9000 },
   "presets": {
-    "default": {
+    "1_shift": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [70.0, 140.0, 0.0, 140.0, 70.0],
+      "bezierR": [230.0, 161.0, 300.0, 235.0, 230.0],
+      "freq mul": null,
       "freqMultiplierR": 1.0,
+      "input": null,
       "isStrobe": false,
+      "leap": null,
       "leapActivityDecay": 1.0,
       "leapOccupationDecay": 1.0,
-      "leapStressDecay": 11.200006484985352,
+      "leapStressDecay": 37.30005645751953,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
       "modLfo0Rate": 1.0,
       "modLfo0Static": 1.0,
       "modLfo0Type": 0,
@@ -17,50 +26,548 @@
         { "depth": 0.4, "lfo": 0, "multiply": true, "target": "volumeL" },
         {
           "argIndex": 0,
-          "depth": 0.05,
+          "depth": 0.1,
           "multiply": false,
-          "oscAddress": "/leap/active/closest/speed",
+          "oscAddress": "/leap/active/closest/vz",
           "target": "strobeRatio"
+        },
+        {
+          "argIndex": 0,
+          "depth": 1.0,
+          "multiply": false,
+          "oscAddress": "/leap/active/closest/dist",
+          "target": "volEnvMinL"
+        },
+        {
+          "argIndex": 0,
+          "depth": 1.0,
+          "multiply": false,
+          "oscAddress": "/leap/active/closest/dist",
+          "target": "volEnvMinR"
         }
       ],
       "oscInputs": [
         {
-          "address": "/leap/active/closest/speed",
-          "inMax": 1.0,
-          "inMin": 0.0,
+          "address": "/leap/active/closest/vz",
+          "inMax": 0.2,
+          "inMin": -0.2,
+          "outMax": -1.0,
+          "outMin": 1.0
+        },
+        {
+          "address": "/leap/active/closest/dist",
+          "default": 0.0,
+          "inMax": 0.15,
+          "inMin": 0.05,
+          "outMax": 0.0,
+          "outMin": 1.0
+        }
+      ],
+      "phaseOffset": 1.6207962036132813,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeColorB": 255,
+      "strobeColorG": 255,
+      "strobeColorR": 255,
+      "strobeDutyRatio": 0.20999999344348907,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.1,
+      "strobeSync": 0,
+      "targetFrequency": 30.0,
+      "transitions": [
+        {
+          "condition": "stress",
+          "target": "noise",
+          "threshold": 500.0,
+          "transitionDuration": 2.0
+        },
+        {
+          "condition": "time",
+          "duration": 120.0,
+          "target": ["2_huellkurve", "3_inverse", "4_slow", "5_crisscross"]
+        }
+      ],
+      "vol env": null,
+      "volBezierL": [360.0, 360.0, 360.0, 360.0, 360.0],
+      "volBezierR": [450.0, 450.0, 450.0, 450.0, 450.0],
+      "volEnvMaxL": 1.0,
+      "volEnvMaxR": 1.0,
+      "volEnvMinL": 0.3,
+      "volEnvMinR": 0.3,
+      "volLoopSecL": 3.500000476837158,
+      "volLoopSecR": 2.5000014305114746,
+      "volWaveformL": 1,
+      "volWaveformR": 1,
+      "volumeL": 0.7499999403953552,
+      "volumeR": 0.7499999403953552,
+      "waveformL": 0,
+      "waveformR": 0
+    },
+    "20260516-195158": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [70.0, 140.0, 0.0, 140.0, 70.0],
+      "bezierR": [230.0, 161.0, 300.0, 235.0, 230.0],
+      "freq mul": null,
+      "freqMultiplierR": 0.9700000286102295,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1.0,
+      "leapOccupationDecay": 1.0,
+      "leapStressDecay": 11.200006484985352,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 1.0,
+      "modLfo0Static": 1.0,
+      "modLfo0Type": 0,
+      "modLfo1Rate": 1.0,
+      "modLfo1Static": 1.0,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        { "depth": 0.4, "lfo": 0, "multiply": true, "target": "volumeL" },
+        {}
+      ],
+      "oscInputs": [],
+      "phaseOffset": 1.6207962036132813,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeColorB": 255,
+      "strobeColorG": 255,
+      "strobeColorR": 255,
+      "strobeDutyRatio": 0.4499998688697815,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 2.4999427795410156,
+      "strobeSync": 0,
+      "targetFrequency": 13.5,
+      "vol env": null,
+      "volBezierL": [360.0, 360.0, 360.0, 360.0, 360.0],
+      "volBezierR": [450.0, 450.0, 450.0, 450.0, 450.0],
+      "volEnvMaxL": 0.9000000953674316,
+      "volEnvMaxR": 0.9000000953674316,
+      "volEnvMinL": 0.3999999165534973,
+      "volEnvMinR": 0.3999999165534973,
+      "volLoopSecL": 3.0000009536743164,
+      "volLoopSecR": 2.5000014305114746,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
+      "volumeL": 0.4499998688697815,
+      "volumeR": 0.4499998688697815,
+      "waveformL": 0,
+      "waveformR": 0
+    },
+    "2_huellkurve": {
+      "base L": null,
+      "base R": null,
+      "freq mul": null,
+      "freqMultiplierR": 1.0,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1.0,
+      "leapOccupationDecay": 1.0,
+      "leapStressDecay": 100.19979858398438,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 0.06000066548585892,
+      "modLfo0Static": 0.08999998867511749,
+      "modLfo0Type": 1,
+      "modLfo1Rate": 1.0,
+      "modLfo1Static": 1.0,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        { "depth": 0.03, "lfo": 0, "multiply": false, "target": "strobeRatio" },
+        {
+          "argIndex": 0,
+          "depth": 1.0,
+          "multiply": false,
+          "oscAddress": "/leap/active/closest/dist",
+          "target": "volEnvMaxL"
+        },
+        {
+          "argIndex": 0,
+          "depth": 1.0,
+          "multiply": false,
+          "oscAddress": "/leap/active/closest/dist",
+          "target": "volEnvMaxR"
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/leap/active/closest/dist",
+          "default": 1.0,
+          "inMax": 0.15,
+          "inMin": 0.05,
           "outMax": 1.0,
           "outMin": 0.0
         }
       ],
       "phaseOffset": 1.6207962036132813,
+      "preset": null,
+      "strobe": null,
       "strobeBrightness": 255,
       "strobeColorB": 255,
       "strobeColorG": 255,
       "strobeColorR": 255,
-      "strobeDutyRatio": 0.4100000262260437,
+      "strobeDutyRatio": 0.06000000238418579,
       "strobePhaseUs": 94000,
-      "strobeRatio": 1.0499999523162842,
+      "strobeRatio": 0.34500062465667725,
       "strobeSync": 0,
       "targetFrequency": 30.0,
+      "transitions": [
+        {
+          "condition": "stress",
+          "target": "noise",
+          "threshold": 200.0,
+          "transitionDuration": 3.0
+        },
+        {
+          "condition": "time",
+          "duration": 120.0,
+          "target": ["1_shift", "3_inverse", "4_slow", "5_crisscross"]
+        }
+      ],
+      "vol env": null,
       "volEnvMaxL": 1.0,
       "volEnvMaxR": 1.0,
       "volEnvMinL": 0.6999996304512024,
       "volEnvMinR": 0.6999996304512024,
       "volLoopSecL": 4.0,
       "volLoopSecR": 3.500000476837158,
-      "volWaveformL": 1,
-      "volWaveformR": 1,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
+      "volumeL": 0.5999999046325684,
+      "volumeR": 0.5999999046325684,
+      "waveformL": 4,
+      "waveformR": 4
+    },
+    "3_inverse": {
+      "base L": null,
+      "base R": null,
+      "freq mul": null,
+      "freqMultiplierR": 1.0,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1.0,
+      "leapOccupationDecay": 1.0,
+      "leapStressDecay": 11.200006484985352,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 1.0,
+      "modLfo0Static": 1.0,
+      "modLfo0Type": 0,
+      "modLfo1Rate": 1.0,
+      "modLfo1Static": 1.0,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        {
+          "argIndex": 0,
+          "depth": 1.0,
+          "multiply": false,
+          "oscAddress": "/leap/active/closest/dist",
+          "target": "volEnvMaxR"
+        },
+        {
+          "argIndex": 0,
+          "depth": 1.0,
+          "multiply": false,
+          "oscAddress": "/leap/active/closest/dist",
+          "target": "volEnvMaxL"
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/leap/active/closest/dist",
+          "curve": "pow",
+          "default": 0.0,
+          "exponent": 0.3,
+          "inMax": 0.05,
+          "inMin": 0.15,
+          "outMax": 1.0,
+          "outMin": 0.0
+        }
+      ],
+      "phaseOffset": 1.6207962036132813,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeColorB": 255,
+      "strobeColorG": 255,
+      "strobeColorR": 255,
+      "strobeDutyRatio": 0.1599999964237213,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.0999999046325684,
+      "strobeSync": 0,
+      "targetFrequency": 30.0,
+      "transitions": [
+        {
+          "condition": "stress",
+          "target": "noise",
+          "threshold": 200.0,
+          "transitionDuration": 3.0
+        },
+        {
+          "condition": "time",
+          "duration": 120.0,
+          "target": ["1_shift", "2_huellkurve", "4_slow", "5_crisscross"]
+        }
+      ],
+      "vol env": null,
+      "volEnvMaxL": 0.0,
+      "volEnvMaxR": 0.0,
+      "volEnvMinL": 0.0,
+      "volEnvMinR": 0.0,
+      "volLoopSecL": 3.0000009536743164,
+      "volLoopSecR": 2.900001049041748,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
       "volumeL": 1.0,
       "volumeR": 1.0,
       "waveformL": 0,
       "waveformR": 0
     },
-    "noise": {
+    "4_slow": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [70.0, 140.0, 0.0, 140.0, 70.0],
+      "bezierR": [230.0, 161.0, 300.0, 235.0, 230.0],
+      "freq mul": null,
       "freqMultiplierR": 1.0,
+      "input": null,
       "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1.0,
+      "leapOccupationDecay": 1.0,
+      "leapStressDecay": 100.19979858398438,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 0.06000066548585892,
+      "modLfo0Static": 0.08999998867511749,
+      "modLfo0Type": 1,
+      "modLfo1Rate": 1.0,
+      "modLfo1Static": 1.0,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        { "depth": 0.03, "lfo": 0, "multiply": false, "target": "strobeRatio" },
+        {
+          "argIndex": 0,
+          "depth": 1.0,
+          "multiply": false,
+          "oscAddress": "/leap/active/closest/dist",
+          "target": "volEnvMaxL"
+        },
+        {
+          "argIndex": 0,
+          "depth": 1.0,
+          "multiply": false,
+          "oscAddress": "/leap/active/closest/dist",
+          "target": "volEnvMaxR"
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/leap/active/closest/dist",
+          "default": 1.0,
+          "inMax": 0.15,
+          "inMin": 0.05,
+          "outMax": 1.0,
+          "outMin": 0.0
+        }
+      ],
+      "phaseOffset": 1.6207962036132813,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeColorB": 255,
+      "strobeColorG": 255,
+      "strobeColorR": 255,
+      "strobeDutyRatio": 0.1599999964237213,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.0199999809265137,
+      "strobeSync": 0,
+      "targetFrequency": 9.75,
+      "transitions": [
+        {
+          "condition": "stress",
+          "target": "noise",
+          "threshold": 200.0,
+          "transitionDuration": 3.0
+        },
+        {
+          "condition": "time",
+          "duration": 120.0,
+          "target": ["1_shift", "2_huellkurve", "3_inverse", "5_crisscross"]
+        }
+      ],
+      "vol env": null,
+      "volBezierL": [360.0, 360.0, 360.0, 360.0, 360.0],
+      "volBezierR": [450.0, 450.0, 450.0, 450.0, 450.0],
+      "volEnvMaxL": 1.0,
+      "volEnvMaxR": 1.0,
+      "volEnvMinL": 0.6999996304512024,
+      "volEnvMinR": 0.6999996304512024,
+      "volLoopSecL": 4.0,
+      "volLoopSecR": 3.500000476837158,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
+      "volumeL": 0.5999999046325684,
+      "volumeR": 0.5999999046325684,
+      "waveformL": 4,
+      "waveformR": 4
+    },
+    "5_crisscross": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [70.0, 140.0, 0.0, 140.0, 70.0],
+      "bezierR": [230.0, 161.0, 300.0, 235.0, 230.0],
+      "freq mul": null,
+      "freqMultiplierR": 1.0,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1.0,
+      "leapOccupationDecay": 1.0,
+      "leapStressDecay": 49.599815368652344,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 1.0,
+      "modLfo0Static": 1.0,
+      "modLfo0Type": 0,
+      "modLfo1Rate": 1.0,
+      "modLfo1Static": 1.0,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        {
+          "argIndex": 0,
+          "depth": -0.1,
+          "multiply": false,
+          "oscAddress": "/leap/active/closest/dist",
+          "target": "strobeRatio"
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/leap/active/closest/dist",
+          "curve": "pow",
+          "default": 0.0,
+          "exponent": 0.3,
+          "inMax": 0.05,
+          "inMin": 0.15,
+          "outMax": 1.0,
+          "outMin": 0.0
+        }
+      ],
+      "phaseOffset": 1.4707963466644287,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeColorB": 255,
+      "strobeColorG": 255,
+      "strobeColorR": 255,
+      "strobeDutyRatio": 0.11000002920627594,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.0,
+      "strobeSync": 0,
+      "targetFrequency": 13.5,
+      "transitions": [
+        {
+          "condition": "stress",
+          "target": "noise",
+          "threshold": 200.0,
+          "transitionDuration": 3.0
+        },
+        {
+          "condition": "time",
+          "duration": 120.0,
+          "target": ["1_shift", "2_huellkurve", "3_inverse", "4_slow"]
+        }
+      ],
+      "vol env": null,
+      "volBezierL": [360.0, 360.0, 360.0, 360.0, 360.0],
+      "volBezierR": [450.0, 450.0, 450.0, 450.0, 450.0],
+      "volEnvMaxL": 0.9000000953674316,
+      "volEnvMaxR": 0.9000000953674316,
+      "volEnvMinL": 0.0,
+      "volEnvMinR": 0.0,
+      "volLoopSecL": 1.4000003337860107,
+      "volLoopSecR": 1.8000003099441528,
+      "volWaveformL": 1,
+      "volWaveformR": 1,
+      "volumeL": 0.4499998688697815,
+      "volumeR": 0.4499998688697815,
+      "waveformL": 3,
+      "waveformR": 3
+    },
+    "default": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [70.0, 140.0, 0.0, 140.0, 70.0],
+      "bezierR": [230.0, 161.0, 300.0, 235.0, 230.0],
+      "freq mul": null,
+      "freqMultiplierR": 0.9700000286102295,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
       "leapActivityDecay": 1.0,
       "leapOccupationDecay": 1.0,
       "leapStressDecay": 11.200006484985352,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 1.0,
+      "modLfo0Static": 1.0,
+      "modLfo0Type": 0,
+      "modLfo1Rate": 1.0,
+      "modLfo1Static": 1.0,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        { "depth": 0.4, "lfo": 0, "multiply": true, "target": "volumeL" },
+        {}
+      ],
+      "oscInputs": [],
+      "phaseOffset": 1.6207962036132813,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeColorB": 255,
+      "strobeColorG": 255,
+      "strobeColorR": 255,
+      "strobeDutyRatio": 0.1599999964237213,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 0.5850054025650024,
+      "strobeSync": 0,
+      "targetFrequency": 13.5,
+      "vol env": null,
+      "volBezierL": [360.0, 360.0, 360.0, 360.0, 360.0],
+      "volBezierR": [450.0, 450.0, 450.0, 450.0, 450.0],
+      "volEnvMaxL": 0.9000000953674316,
+      "volEnvMaxR": 0.9000000953674316,
+      "volEnvMinL": 0.3999999165534973,
+      "volEnvMinR": 0.3999999165534973,
+      "volLoopSecL": 3.0000009536743164,
+      "volLoopSecR": 2.5000014305114746,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
+      "volumeL": 0.3499998450279236,
+      "volumeR": 0.3499998450279236,
+      "waveformL": 0,
+      "waveformR": 0
+    },
+    "noise": {
+      "base L": null,
+      "base R": null,
+      "freq mul": null,
+      "freqMultiplierR": 1.0,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1.0,
+      "leapOccupationDecay": 1.0,
+      "leapStressDecay": 12.500011444091797,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
       "modLfo0Rate": 1.0,
       "modLfo0Static": 1.0,
       "modLfo0Type": 0,
@@ -70,6 +577,8 @@
       "modRoutes": [],
       "oscInputs": [],
       "phaseOffset": 1.6207962036132813,
+      "preset": null,
+      "strobe": null,
       "strobeBrightness": 255,
       "strobeColorB": 255,
       "strobeColorG": 255,
@@ -79,6 +588,15 @@
       "strobeRatio": 1.0499999523162842,
       "strobeSync": 0,
       "targetFrequency": 30.0,
+      "transitions": [
+        {
+          "condition": "time",
+          "duration": 2.5,
+          "target": ["1_shift"],
+          "transitionDuration": 3.0
+        }
+      ],
+      "vol env": null,
       "volEnvMaxL": 1.0,
       "volEnvMaxR": 1.0,
       "volEnvMinL": 0.6999996304512024,
@@ -87,86 +605,13 @@
       "volLoopSecR": 3.500000476837158,
       "volWaveformL": 1,
       "volWaveformR": 1,
-      "volumeL": 1.0,
-      "volumeR": 1.0,
+      "volumeL": 0.24999983608722687,
+      "volumeR": 0.24999983608722687,
       "waveformL": 5,
-      "waveformR": 5,
-      "transitions": [
-        {
-          "condition": "time",
-          "duration": 10.0,
-          "target": ["default"]
-        }
-      ]
-    },
-    "upDown": {
-      "freqMultiplierR": 1.0,
-      "isStrobe": false,
-      "leapActivityDecay": 1.0,
-      "leapOccupationDecay": 1.0,
-      "leapStressDecay": 11.200006484985352,
-      "modLfo0Rate": 1.0,
-      "modLfo0Static": 1.0,
-      "modLfo0Type": 0,
-      "modLfo1Rate": 1.0,
-      "modLfo1Static": 1.0,
-      "modLfo1Type": 0,
-      "modRoutes": [
-        { "depth": 0.4, "lfo": 0, "multiply": true, "target": "volumeL" },
-        {
-          "argIndex": 0,
-          "depth": 0.05,
-          "multiply": false,
-          "oscAddress": "/leap/active/closest/speed",
-          "target": "strobeRatio"
-        }
-      ],
-      "oscInputs": [
-        {
-          "address": "/leap/active/closest/speed",
-          "inMax": 1.0,
-          "inMin": 0.0,
-          "outMax": 1.0,
-          "outMin": 0.0
-        }
-      ],
-      "phaseOffset": 1.6207962036132813,
-      "strobeBrightness": 255,
-      "strobeColorB": 255,
-      "strobeColorG": 255,
-      "strobeColorR": 255,
-      "strobeDutyRatio": 0.4100000262260437,
-      "strobePhaseUs": 94000,
-      "strobeRatio": 1.0499999523162842,
-      "strobeSync": 0,
-      "targetFrequency": 30.0,
-      "volEnvMaxL": 1.0,
-      "volEnvMaxR": 1.0,
-      "volEnvMinL": 0.6999996304512024,
-      "volEnvMinR": 0.6999996304512024,
-      "volLoopSecL": 4.0,
-      "volLoopSecR": 3.500000476837158,
-      "volWaveformL": 1,
-      "volWaveformR": 1,
-      "volumeL": 1.0,
-      "volumeR": 1.0,
-      "waveformL": 0,
-      "waveformR": 0,
-      "transitions": [
-        {
-          "condition": "stress",
-          "threshold": 15.0,
-          "target": "noise"
-        },
-        {
-          "condition": "time",
-          "duration": 360.0,
-          "target": ["default"]
-        }
-      ]
+      "waveformR": 5
     }
   },
-  "strobe": { "ip": "192.168.178.21", "port": 8000 },
+  "strobe": { "ip": "192.168.1.254", "port": 8000 },
   "ui": [
     { "name": "preset", "type": "preset" },
     { "name": "input", "type": "border" },
@@ -458,12 +903,33 @@
     },
     {
       "default": 1.0,
-      "max": 50.0,
+      "max": 200.0,
       "min": 0.0,
       "name": "leapStressDecay",
       "step": 0.1,
       "stepMax": 1.0,
       "type": "float"
+    },
+    { "name": "freq mul", "type": "border" },
+    {
+      "default": 0.1,
+      "max": 1.0,
+      "min": 0.0,
+      "name": "volumeFrequencyMultiplierMin",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 2.0,
+      "max": 10.0,
+      "min": 0.1,
+      "name": "volumeFrequencyMultiplierShaper",
+      "step": 0.1,
+      "stepMax": 1.0,
+      "type": "float"
     }
-  ]
+  ],
+  "volumeFrequencyMultiplierMin": 0.10000000149011612,
+  "volumeFrequencyMultiplierShaper": 3.2999987602233887
 }
