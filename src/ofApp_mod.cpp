@@ -53,9 +53,13 @@ void ofApp::updateModSystem() {
     stress         = std::max(0.f, stress   - stressDecay * dt);
 
 
-    oscInputValues["/leap/occupation#0"] = leapOccupation;
-    oscInputValues["/leap/activity#0"]   = activity;
-    oscInputValues["/leap/stress#0"]     = stress;
+    oscInputValues["/leap/occupation#0"]  = leapOccupation;
+    oscInputValues["/leap/activity#0"]    = activity;
+    oscInputValues["/leap/stress#0"]      = stress;
+    oscInputValues["/lidar/occupation#0"] = lidarOccupation;
+    oscInputValues["/lidar/activity#0"]   = lidarActivity;
+
+    cout << oscInputValues.dump(4) <<endl;
 
     // ── Cache oscInputs array once — avoids deep-copying the JSON array on every lookup ──
     static const ofJson emptyArr = ofJson::array();
@@ -86,6 +90,8 @@ void ofApp::updateModSystem() {
     static const int MAX_OSC_PER_FRAME = 64;
     map<int, Blob> blobMap;
     bool anyLeapMsg = false;
+    vector<LidarCluster> lidarBatch;
+    bool anyLidarMsg = false;
 
     for (int msgCount = 0; msgCount < MAX_OSC_PER_FRAME && oscReceiver.hasWaitingMessages(); ++msgCount) {
         ofxOscMessage msg;
@@ -128,6 +134,37 @@ void ofApp::updateModSystem() {
             continue;
         }
 
+        // Lidar scalar messages
+        if (addr == "/lidar/occupation" && msg.getNumArgs() >= 1) {
+            lidarOccupation = msg.getArgAsFloat(0);
+            oscInputValues["/lidar/occupation#0"] = lidarOccupation;
+            anyLidarMsg = true;
+            continue;
+        }
+        if (addr == "/lidar/activity" && msg.getNumArgs() >= 1) {
+            lidarActivity = msg.getArgAsFloat(0);
+            oscInputValues["/lidar/activity#0"] = lidarActivity;
+            anyLidarMsg = true;
+            continue;
+        }
+
+        // Lidar cluster messages
+        if (addr == "/lidar/clusters") {
+            lidarBatch.clear(); // new bundle starts
+            anyLidarMsg = true;
+            continue;
+        }
+        if (addr == "/lidar/cluster" && msg.getNumArgs() >= 3) {
+            LidarCluster c;
+            c.id         = msg.getArgAsInt32(0);
+            c.angle      = msg.getArgAsFloat(1);
+            c.dist       = msg.getArgAsFloat(2);
+            c.pointCount = msg.getNumArgs() >= 4 ? msg.getArgAsInt32(3) : 0;
+            lidarBatch.push_back(c);
+            anyLidarMsg = true;
+            continue;
+        }
+
         // Generic oscInputs remapping (configured in preset)
         for (auto & inp : oscInputsCfg) {
             if (inp.value("address", "") == addr) {
@@ -138,6 +175,13 @@ void ofApp::updateModSystem() {
             }
         }
     } // end message loop
+
+    static const ofJson emptyObj = ofJson::object();
+    auto findInpConfig = [&](const string & addr) -> const ofJson & {
+        for (auto & inp : oscInputsCfg)
+            if (inp.value("address", "") == addr) return inp;
+        return emptyObj;
+    };
 
     if (anyLeapMsg) {
         // Rebuild blobs vector — only blobs seen this batch survive
@@ -197,12 +241,6 @@ void ofApp::updateModSystem() {
 
         // Publish activeBlobs into oscInputValues, applying any remapping
         // configured in oscInputs (same mechanism as raw OSC messages).
-        static const ofJson emptyObj = ofJson::object();
-        auto findInpConfig = [&](const string & addr) -> const ofJson & {
-            for (auto & inp : oscInputsCfg)
-                if (inp.value("address", "") == addr) return inp;
-            return emptyObj;
-        };
         for (auto & kv : activeBlobs) {
             string pfx = "/leap/active/" + kv.first + "/";
             if (kv.second.index < 0) {
@@ -220,7 +258,26 @@ void ofApp::updateModSystem() {
             oscInputValues[pfx + "vz#0"]     = applyRemap(kv.second.vz,     findInpConfig(pfx + "vz"));
         }
 
-    } // end if (!incoming.empty())
+    } // end if (anyLeapMsg)
+
+    if (anyLidarMsg) {
+        lidarClusters = lidarBatch;
+        std::sort(lidarClusters.begin(), lidarClusters.end(),
+            [](const LidarCluster & a, const LidarCluster & b) { return a.dist < b.dist; });
+
+        oscInputValues["/lidar/clusters#0"] = applyRemap((float)lidarClusters.size(),
+            findInpConfig("/lidar/clusters"));
+
+        if (!lidarClusters.empty()) {
+            const auto & c = lidarClusters[0];
+            oscInputValues["/lidar/closest/dist#0"]   = applyRemap(c.dist,            findInpConfig("/lidar/closest/dist"));
+            oscInputValues["/lidar/closest/angle#0"]  = applyRemap(c.angle,           findInpConfig("/lidar/closest/angle"));
+            oscInputValues["/lidar/closest/points#0"] = applyRemap((float)c.pointCount, findInpConfig("/lidar/closest/points"));
+        } else {
+            for (const auto & k : { "/lidar/closest/dist#0", "/lidar/closest/angle#0", "/lidar/closest/points#0" })
+                oscInputValues.erase(k);
+        }
+    }
 
     // Reload routes from preset JSON
     static const ofJson emptyRoutes = ofJson::array();
@@ -281,6 +338,23 @@ void ofApp::updateModSystem() {
                 float toVal = eff.count(kv.first) ? eff.at(kv.first) : getUiParamValue(kv.first);
                 eff[kv.first] = ofLerp(kv.second, toVal, t);
             }
+        }
+    }
+
+    // Apply LFO rate modulation — correct phase for any route that targeted modLfoNRate
+    for (int i = 0; i < N_MOD_LFOS; i++) {
+        string rateKey = "modLfo" + ofToString(i) + "Rate";
+        if (!eff.count(rateKey)) continue;
+        float effRate = eff.at(rateKey);
+        modLFOs[i].phase = fmod(modLFOs[i].phase + (effRate - modLFOs[i].rate) * dt + 1.f, 1.f);
+        modLFOs[i].rate  = effRate;
+        float t = modLFOs[i].phase;
+        switch (modLFOs[i].type) {
+        case 0: modLFOs[i].value = modLFOs[i].staticValue; break;
+        case 1: modLFOs[i].value = 0.5f + 0.5f * sinf(t * glm::two_pi<float>()); break;
+        case 2: modLFOs[i].value = (t < 0.5f) ? 1.f : 0.f; break;
+        case 3: modLFOs[i].value = t; break;
+        case 4: modLFOs[i].value = 1.f - fabsf(t * 2.f - 1.f); break;
         }
     }
 

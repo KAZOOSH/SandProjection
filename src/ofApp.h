@@ -131,6 +131,17 @@ class ofApp : public ofBaseApp{
 	void connectOscReceiver();
 	void sendStrobeState();
 
+	// ── Lidar cluster tracking ───────────────────────────────────────────────
+	struct LidarCluster {
+		int   id         = 0;
+		float angle      = 0.f; // degrees
+		float dist       = 0.f; // metres
+		int   pointCount = 0;
+	};
+	vector<LidarCluster> lidarClusters; // rebuilt every frame from incoming bundle
+	float lidarOccupation = 0.f;
+	float lidarActivity   = 0.f;
+
 	// ── Leap blob tracking ────────────────────────────────────────────────────
 	struct Blob {
 		int   index  = 0;   // original blob index from OSC address
@@ -153,15 +164,6 @@ class ofApp : public ofBaseApp{
 	float leapOccupation = 0.f;
 	float activity   = 0.f;
 	float stress = 0.f;
-
-	// snap-sync (mode 2) change detection
-	int   snapPrevOnUs   = -1;
-	int   snapPrevOffUs  = -1;
-	int   snapPrevR      = -1;
-	int   snapPrevG      = -1;
-	int   snapPrevB      = -1;
-	int   snapPrevBright = -1;
-	bool  snapSendSync   = false; // send sync=1 for exactly one packet on next change
 
 	// bezier polylines
 	struct DraggablePoint {
@@ -231,6 +233,7 @@ class ofApp : public ofBaseApp{
 	void drawGui();
 	void drawModPanel();
 	void drawBlobViews();
+	void drawLidarView();
 	void drawCombinedCurve(int c);
 	float getUiParamValue(const string & name);
 	void  setUiParamValue(const string & name, float val);

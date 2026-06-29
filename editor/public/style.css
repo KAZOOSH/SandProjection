@@ -1,0 +1,135 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font-family: ui-monospace, "SF Mono", Consolas, monospace; background: #1a1a1a; color: #ccc; }
+body { display: flex; flex-direction: column; font-size: 12px; }
+
+#topbar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px; background: #222; border-bottom: 1px solid #333;
+}
+#topbar h1 { margin: 0; font-size: 14px; letter-spacing: 1px; color: #999; }
+#topbar button { background: #333; color: #ddd; border: 1px solid #555; padding: 4px 12px; cursor: pointer; font: inherit; }
+#topbar button:hover { background: #444; }
+#status { margin-left: auto; font-size: 12px; color: #888; }
+#status.ok  { color: #6c6; }
+#status.err { color: #c66; }
+
+#tabs {
+  display: flex; gap: 2px; padding: 6px 10px;
+  background: #1f1f1f; border-bottom: 1px solid #333; overflow-x: auto;
+}
+.tab {
+  background: #2a2a2a; color: #999; border: 1px solid #3a3a3a;
+  padding: 4px 12px; cursor: pointer; font: inherit; white-space: nowrap;
+}
+.tab:hover { background: #333; color: #ccc; }
+.tab.active { background: #444; color: #fff; border-color: #666; }
+
+main { flex: 1; display: flex; min-height: 0; }
+
+#sidebar, #inspector {
+  width: 220px; padding: 12px; overflow-y: auto;
+  background: #1c1c1c; font-size: 12px;
+}
+#sidebar { border-right: 1px solid #333; }
+#inspector { border-left: 1px solid #333; }
+
+aside h3 { margin: 4px 0 8px; font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+aside hr  { border: none; border-top: 1px solid #333; margin: 16px 0; }
+aside button {
+  display: block; width: 100%; margin-bottom: 4px;
+  background: #2a2a2a; color: #ccc; border: 1px solid #444;
+  padding: 4px 8px; cursor: pointer; font: inherit; text-align: left;
+}
+aside button:hover { background: #333; }
+aside label { display: block; margin: 6px 0; color: #999; font-size: 11px; }
+aside input[type=number], aside input[type=text], aside select {
+  width: 100%; background: #111; color: #ddd; border: 1px solid #333;
+  padding: 3px 5px; font: inherit; margin-top: 2px;
+}
+.hint { color: #666; font-size: 11px; line-height: 1.4; margin-top: 6px; }
+.kv   { color: #aaa; font-size: 11px; line-height: 1.5; margin-bottom: 6px; }
+
+.route-row {
+  border: 1px solid #333; border-radius: 3px;
+  padding: 6px 8px; margin-bottom: 6px; background: #1f1f1f;
+}
+.route-row.route-selected { border-color: #fc6; background: #252218; }
+.route-label { color: #aaa; font-size: 11px; line-height: 1.4; margin-bottom: 4px; }
+
+.tr-row {
+  border: 1px solid #333; border-radius: 3px;
+  padding: 6px 8px; margin-bottom: 6px; background: #1f1f1f;
+}
+.tr-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.tr-header select { flex: 1; margin-right: 6px; }
+.tr-del {
+  background: none; border: none; color: #666; cursor: pointer;
+  font-size: 12px; padding: 0 4px; line-height: 1;
+}
+.tr-del:hover { color: #c66; }
+#tr-add-btn {
+  display: block; width: 100%; margin-top: 4px;
+  background: #2a2a2a; color: #ccc; border: 1px solid #444;
+  padding: 4px 8px; cursor: pointer; font: inherit; text-align: left;
+}
+#tr-add-btn:hover { background: #333; }
+
+.legend { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: #aaa; }
+.legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.osc   { background: #4a8fc8; }
+.dot.lfo   { background: #c8a04a; }
+.dot.param { background: #6cb344; }
+
+#drawflow {
+  flex: 1; height: 100%;
+  background: #181818;
+  background-image: radial-gradient(#252525 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* ── Drawflow node overrides ─────────────────────────────────────────────── */
+.drawflow .drawflow-node {
+  background: #2b2b2b; border: 1px solid #555; color: #ddd;
+  padding: 0; border-radius: 4px;
+  min-width: 180px; max-width: 200px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+.drawflow .drawflow-node .node-body { padding: 8px 10px; }
+.drawflow .drawflow-node .title { font-size: 12px; color: #fff; margin-bottom: 6px; font-weight: 600; }
+.drawflow .drawflow-node .range { font-size: 10px; color: #666; margin-top: 4px; }
+.drawflow .drawflow-node label  { display: block; font-size: 10px; color: #888; margin-bottom: 4px; }
+.drawflow .drawflow-node input[type=number],
+.drawflow .drawflow-node input[type=text],
+.drawflow .drawflow-node select {
+  width: 100%;
+  background: #1a1a1a; color: #ddd;
+  border: 1px solid #3a3a3a; border-radius: 2px;
+  padding: 2px 4px; font: inherit; font-size: 11px;
+}
+.drawflow .drawflow-node input:focus,
+.drawflow .drawflow-node select:focus { outline: 1px solid #fc6; border-color: #fc6; }
+
+.drawflow .drawflow-node.osc    { border-color: #4a8fc8; }
+.drawflow .drawflow-node.osc    .title { color: #8bf; }
+.drawflow .drawflow-node.lfo    { border-color: #c8a04a; }
+.drawflow .drawflow-node.lfo    .title { color: #fc8; }
+.drawflow .drawflow-node.lfo    .lfo-rate-in { font-size: 9px; color: #a87; font-weight: normal; margin-left: 4px; }
+.drawflow .drawflow-node.param  { border-color: #6cb344; }
+.drawflow .drawflow-node.param  .title { color: #bf8; }
+.drawflow .drawflow-node.selected { border-color: #fc6 !important; }
+
+.drawflow .drawflow-node .grid2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+
+/* Drawflow input/output dot handles */
+.drawflow .drawflow-node .input,
+.drawflow .drawflow-node .output {
+  background: #888; border: 2px solid #2b2b2b;
+}
+.drawflow .drawflow-node .input:hover,
+.drawflow .drawflow-node .output:hover { background: #fc6; }
+
+.drawflow .connection .main-path { stroke: #888; stroke-width: 2; }
+.drawflow .connection .main-path:hover  { stroke: #fc6; }
+.drawflow .connection.selected .main-path { stroke: #fc6; stroke-width: 3; }

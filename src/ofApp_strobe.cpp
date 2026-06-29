@@ -10,7 +10,9 @@ void ofApp::connectOsc() {
 }
 
 //--------------------------------------------------------------
-// Called every update(). Sends when params changed or at most every OSC_SEND_INTERVAL seconds.
+// Called every update(). Sends at most every OSC_SEND_INTERVAL seconds.
+// Wire format kept identical to the Wemos firmware so no reflash is needed:
+// color is always white (255,255,255) and sync mode is always 0 (free-run).
 void ofApp::sendStrobeState() {
 	if (!oscConnected) return;
 
@@ -24,32 +26,11 @@ void ofApp::sendStrobeState() {
 	int   periodUs    = (strobeFreq > 0.01f) ? (int)(1000000.0f / strobeFreq) : 100000;
 	int   onUs        = (int)(periodUs * dutyRatio);
 	int   offUs       = periodUs - onUs;
-	int   sync        = p.value("strobeSync", 1);
-	int   r           = (int)effOr("strobeColorR",     255);
-	int   g           = (int)effOr("strobeColorG",     255);
-	int   b           = (int)effOr("strobeColorB",     255);
 	int   brightness  = (int)effOr("strobeBrightness", 200);
 
-	// Rate-limit sends
 	float now = ofGetElapsedTimef();
 	if (now - lastOscSendTime < OSC_SEND_INTERVAL) return;
 	lastOscSendTime = now;
-
-	// snap-sync (mode 2): on parameter change, send sync=1 for exactly one packet,
-	// then revert to free-run so the Arduino phase-preserving logic takes over.
-	if (sync == 2) {
-		bool changed = (onUs != snapPrevOnUs || offUs != snapPrevOffUs ||
-		                r    != snapPrevR    || g     != snapPrevG     ||
-		                b    != snapPrevB    || brightness != snapPrevBright);
-		if (changed) {
-			snapPrevOnUs   = onUs;   snapPrevOffUs  = offUs;
-			snapPrevR      = r;      snapPrevG      = g;
-			snapPrevB      = b;      snapPrevBright = brightness;
-			snapSendSync   = true;
-		}
-		sync = snapSendSync ? 1 : 0;
-		snapSendSync = false;
-	}
 
 	float audioPhaseNorm = fmod((float)phase / glm::two_pi<float>(), 1.0f);
 	int   syncPosUs      = (int)(fmod(audioPhaseNorm * freqRatio, 1.0f) * periodUs);
@@ -57,8 +38,8 @@ void ofApp::sendStrobeState() {
 	syncPosUs = (int)(((long)syncPosUs + phaseOffsetUs) % periodUs);
 	if (syncPosUs < 0) syncPosUs += periodUs;
 
-	// Skip if the previous async send hasn't finished yet — avoids queuing up
-	// blocked sends when the Wemos is unreachable.
+	// Skip if the previous async send hasn't finished — avoids queuing blocked
+	// sends when the Wemos is unreachable.
 	if (strobeSendFuture.valid() &&
 	    strobeSendFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
 	    return;
@@ -68,11 +49,11 @@ void ofApp::sendStrobeState() {
 	m.addIntArg(onUs);
 	m.addIntArg(offUs);
 	m.addIntArg(syncPosUs);
-	m.addIntArg(r);
-	m.addIntArg(g);
-	m.addIntArg(b);
+	m.addIntArg(255);          // r — fixed white
+	m.addIntArg(255);          // g
+	m.addIntArg(255);          // b
 	m.addIntArg(brightness);
-	m.addIntArg(sync);
+	m.addIntArg(0);            // sync — always free-run
 
 	strobeSendFuture = std::async(std::launch::async, [this, m = std::move(m)]() mutable {
 	    oscSender.sendMessage(m, false);

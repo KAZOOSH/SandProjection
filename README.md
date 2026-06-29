@@ -204,6 +204,46 @@ Decay rates are adjustable in the keyboard GUI under the **leap** section.
 
 ---
 
+## Lidar integration
+
+The app receives lidar cluster data via OSC on the receiver port (same port as Leap). All values are automatically exposed in the mod matrix.
+
+### Incoming messages
+
+| Address | Arguments | Description |
+|---|---|---|
+| `/lidar/clusters` | `count (int)` | Number of tracked clusters in this bundle; resets the batch |
+| `/lidar/cluster` | `id (int), angle (float, deg), dist (float, mm), pointCount (int)` | One cluster per message |
+| `/lidar/occupation` | `value (float)` | Occupation metric (0–1) |
+| `/lidar/activity` | `value (float)` | Activity metric (0–1) |
+
+Send `/lidar/clusters` first in each bundle, followed by one `/lidar/cluster` per cluster.
+
+### Derived mod-matrix addresses
+
+Clusters are sorted by distance each frame. The closest cluster is exposed as:
+
+| Address | Description |
+|---|---|
+| `/lidar/closest/dist#0` | Distance of closest cluster (mm, raw) |
+| `/lidar/closest/angle#0` | Angle of closest cluster (degrees) |
+| `/lidar/closest/points#0` | Point count of closest cluster |
+| `/lidar/clusters#0` | Total cluster count |
+| `/lidar/occupation#0` | Occupation value |
+| `/lidar/activity#0` | Activity value |
+
+Add `oscInputs` entries with matching addresses to apply range remapping or curve shaping before the values reach mod routes. Example — map dist from 0–3 m to 0–1:
+
+```json
+{ "address": "/lidar/closest/dist", "inMin": 0, "inMax": 3000, "outMin": 0, "outMax": 1 }
+```
+
+### Visualisation
+
+A top-down polar view (500 × 500 px) is drawn below the Leap blob views. Each cluster is plotted at `dist·sin(angle)` / `dist·cos(angle)` (North = forward). Occupation and activity bars are shown along the bottom edge. Range: 5 m.
+
+---
+
 ## Preset transitions
 
 Each preset can define automatic transitions in a `"transitions"` array. The first matching condition triggers a switch.
@@ -243,12 +283,12 @@ The strobe frequency is `targetFrequency × strobeRatio`. Phase is derived from 
 
 | Parameter | Description |
 |---|---|
-| `strobeSync` | 0 = free-run, 1 = always sync, 2 = sync once on change then free-run |
 | `strobeRatio` | Strobe freq relative to audio freq |
 | `strobeDutyRatio` | On-time fraction (0.01 – 1.0) |
 | `strobePhaseUs` | Additional phase offset in microseconds |
-| `strobeColorR/G/B` | LED colour (0 – 255) |
 | `strobeBrightness` | FastLED global brightness (0 – 255) |
+
+LEDs are always full-white; the host sends fixed `(255,255,255,sync=0)` over the wire so the Wemos firmware needs no changes.
 
 ---
 

@@ -30,13 +30,9 @@ void ofApp::setup() {
 
 	// init JSON defaults for params stored directly in settings
 	auto & sp = settings["presets"]["default"];
-	if (!sp.contains("strobeSync"))       sp["strobeSync"]       = 1;
 	if (!sp.contains("strobeRatio"))      sp["strobeRatio"]      = 1.0f;
 	if (!sp.contains("strobeDutyRatio"))  sp["strobeDutyRatio"]  = 0.5f;
 	if (!sp.contains("strobePhaseUs"))    sp["strobePhaseUs"]    = 0;
-	if (!sp.contains("strobeColorR"))     sp["strobeColorR"]     = 255;
-	if (!sp.contains("strobeColorG"))     sp["strobeColorG"]     = 255;
-	if (!sp.contains("strobeColorB"))     sp["strobeColorB"]     = 255;
 	if (!sp.contains("strobeBrightness")) sp["strobeBrightness"] = 200;
 	if (!sp.contains("freqMultiplierR"))  sp["freqMultiplierR"]  = 1.0f;
 	if (!sp.contains("volLoopSecL"))      sp["volLoopSecL"]      = 4.0f;
@@ -337,6 +333,7 @@ void ofApp::draw() {
 
 
 	drawBlobViews();
+	drawLidarView();
 	drawGui();
 	drawModPanel();
 }
@@ -354,6 +351,10 @@ void ofApp::keyPressed(int key) {
 
 	if (key == 'e') soundStream.stop();
 	if (key == 'r') soundStream.start();
+
+	if (key == 'l') {
+		loadSettings();
+	}
 
 	if (key == 's') {
 		saveSettings();

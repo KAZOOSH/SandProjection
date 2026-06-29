@@ -769,3 +769,104 @@ void ofApp::drawBlobViews() {
 		[](const Blob & b) { return b.dist * cosf(ofDegToRad(b.angle)); },
 		[](const Blob & b) { return b.height; });
 }
+
+//--------------------------------------------------------------
+// Top-down polar view of lidar clusters.
+// X = dist·sin(angle),  Y = dist·cos(angle)  (North = up, same convention as blob top view)
+void ofApp::drawLidarView() {
+	const float S     = 500.f;
+	const float HALF  = S * 0.5f;
+	const float RANGE = 5.0f;   // metres shown in each direction
+
+	int   rVis  = (int)(waveVisDimensions.y * 0.5f);
+	float baseX = waveVisPosition.x;
+	float baseY = waveVisPosition.y + rVis * 4 + 100.f + S + 20.f;
+
+	const ofColor COL_CLUSTER(100, 200, 255);
+	const ofColor COL_CLUSTER_DIM(50, 100, 130);
+	const ofColor COL_OCC(80, 180, 255);
+	const ofColor COL_ACT(255, 120, 60);
+
+	ofPushMatrix();
+	ofTranslate(baseX + HALF, baseY + HALF);
+
+	// background
+	ofSetColor(15);
+	ofFill();
+	ofDrawRectangle(-HALF, -HALF, S, S);
+
+	// concentric range rings + labels
+	ofSetColor(35);
+	ofNoFill();
+	for (float r = 1.f; r <= RANGE; r += 1.f) {
+		float rPx = ofMap(r, 0.f, RANGE, 0.f, HALF);
+		ofDrawCircle(0, 0, rPx);
+		ofSetColor(70);
+		ofDrawBitmapString(ofToString((int)r) + "m", rPx + 2, -2);
+		ofSetColor(35);
+	}
+
+	// spoke lines every 30°
+	ofSetColor(35);
+	for (int deg = 0; deg < 360; deg += 30) {
+		float rad = ofDegToRad((float)deg);
+		ofDrawLine(0, 0, sinf(rad) * HALF, -cosf(rad) * HALF);
+	}
+
+	// axes
+	ofSetColor(60);
+	ofDrawLine(0, -HALF, 0, HALF);
+	ofDrawLine(-HALF, 0, HALF, 0);
+
+	// stat bars — occupation and activity along bottom edge
+	const float barH  = 8.f;
+	const float barGap = 2.f;
+	struct StatBar { const char * label; float val; ofColor col; };
+	StatBar statBars[] = {
+		{ "occ", lidarOccupation, COL_OCC },
+		{ "act", lidarActivity,   COL_ACT },
+	};
+	float barY = HALF - 2 * (barH + barGap);
+	for (auto & sb : statBars) {
+		float fillW = ofClamp(sb.val, 0.f, 1.f) * S;
+		ofSetColor(30); ofFill();
+		ofDrawRectangle(-HALF, barY, S, barH);
+		ofSetColor(sb.col, 180);
+		ofDrawRectangle(-HALF, barY, fillW, barH);
+		ofSetColor(sb.col, 220);
+		ofDrawBitmapString(string(sb.label) + " " + ofToString(sb.val, 2), -HALF + 3, barY + barH - 1);
+		barY += barH + barGap;
+	}
+
+	// clusters — dist is in mm, convert to metres for display
+	for (auto & c : lidarClusters) {
+		float distM = c.dist * 0.001f;
+		float wx = distM * sinf(ofDegToRad(c.angle));
+		float wy = distM * cosf(ofDegToRad(c.angle));
+		float cpx = ofMap(wx, -RANGE, RANGE, -HALF, HALF);
+		float cpy = ofMap(wy, -RANGE, RANGE,  HALF, -HALF);
+		if (fabsf(cpx) > HALF || fabsf(cpy) > HALF) continue;
+
+		ofSetColor(COL_CLUSTER);
+		ofFill();
+		ofDrawCircle(cpx, cpy, 6.f);
+		ofSetColor(COL_CLUSTER_DIM);
+		ofNoFill();
+		ofDrawCircle(cpx, cpy, 6.f);
+		ofSetColor(COL_CLUSTER);
+		ofDrawBitmapString("id:" + ofToString(c.id)
+		    + " d:" + ofToString(distM, 2) + "m"
+		    + " a:" + ofToString(c.angle, 1)
+		    + " pts:" + ofToString(c.pointCount),
+		    cpx + 8, cpy + 4);
+	}
+
+	// frame + title
+	ofSetColor(180);
+	ofNoFill();
+	ofDrawRectangle(-HALF, -HALF, S, S);
+	ofDrawBitmapString("lidar top (dist/angle)  clusters:" + ofToString(lidarClusters.size()),
+	    -HALF + 4, -HALF + 12);
+
+	ofPopMatrix();
+}

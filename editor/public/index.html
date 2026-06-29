@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Preset Editor</title>
+  <link rel="stylesheet" href="vendor/drawflow.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar">
+    <h1>preset editor</h1>
+    <button id="save-btn">save</button>
+    <button id="reload-btn">reload</button>
+    <span id="status"></span>
+  </header>
+
+  <nav id="tabs"></nav>
+
+  <main>
+    <aside id="sidebar">
+      <h3>add</h3>
+      <button id="add-osc-btn">+ osc input</button>
+      <hr>
+      <h3>legend</h3>
+      <div class="legend"><span class="dot osc"></span> OSC source</div>
+      <div class="legend"><span class="dot lfo"></span> LFO source</div>
+      <div class="legend"><span class="dot param"></span> param target</div>
+      <div class="hint">drag from a source's output handle to a param's input to create a route.</div>
+    </aside>
+    <div id="drawflow"></div>
+    <aside id="inspector"></aside>
+  </main>
+
+  <script src="vendor/drawflow.min.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>
