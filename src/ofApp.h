@@ -77,6 +77,10 @@ class ofApp : public ofBaseApp{
 		string target;
 		float  depth      = 1.f;
 		bool   multiply   = false;
+		float  remapInMin = 0.f, remapInMax = 1.f;
+		float  remapOutMin = 0.f, remapOutMax = 1.f;
+		string remapCurve = "linear";
+		float  remapExponent = 2.f;
 	};
 
 	static const int N_MOD_LFOS = 2;
@@ -182,12 +186,16 @@ class ofApp : public ofBaseApp{
 	DraggablePoint bezierPts[2][N_BEZIER_PTS];
 	ofPolyline bezierLines[2];
 	float bezierCenterY[2];
+	float baseBezierY[2][N_BEZIER_PTS] = {};
+	float baseBezierX[2][N_BEZIER_PTS] = {};
 	float waveTable[2][WAVE_TABLE_SIZE]; // precomputed waveform, safe to read from audio thread
 
 	// volume envelope — one per channel (0=L, 1=R), looped over wall-clock time
 	DraggablePoint volBezierPts[2][N_BEZIER_PTS];
 	ofPolyline     volBezierLines[2];
 	float          volBezierLUT[2][VOL_BEZIER_LUT_N] = {}; // rebuilt in rebuildVolBezierLine()
+	float          baseVolBezierY[2][N_BEZIER_PTS] = {};
+	float          baseVolBezierX[2][N_BEZIER_PTS] = {};
 	float          volBezierCenterY[2] = {};
 	float          volLoopPhase[2]     = {};     // [0,1] current position in loop
 	float          volLoopStartTime[2] = {};     // wall-clock anchor
@@ -200,6 +208,7 @@ class ofApp : public ofBaseApp{
 
 	void rebuildVolBezierLine(int c);
 	void drawVolBezierLine(int c, float envMin, float envMax);
+	void syncBezierFromPreset(ofJson & p);
 
 	ofVec2f waveVisDimensions = ofVec2f(1500,300);
 	ofVec2f waveVisPosition = ofVec2f(1200,100);

@@ -55,6 +55,8 @@ aside input[type=number], aside input[type=text], aside select {
 }
 .route-row.route-selected { border-color: #fc6; background: #252218; }
 .route-label { color: #aaa; font-size: 11px; line-height: 1.4; margin-bottom: 4px; }
+.route-remap { margin-top: 4px; border-top: 1px solid #333; padding-top: 4px; }
+.route-remap .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 
 .tr-row {
   border: 1px solid #333; border-radius: 3px;

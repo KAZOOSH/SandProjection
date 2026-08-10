@@ -59,7 +59,6 @@ void ofApp::updateModSystem() {
     oscInputValues["/lidar/occupation#0"] = lidarOccupation;
     oscInputValues["/lidar/activity#0"]   = lidarActivity;
 
-    cout << oscInputValues.dump(4) <<endl;
 
     // ── Cache oscInputs array once — avoids deep-copying the JSON array on every lookup ──
     static const ofJson emptyArr = ofJson::array();
@@ -165,13 +164,14 @@ void ofApp::updateModSystem() {
             continue;
         }
 
-        // Generic oscInputs remapping (configured in preset)
+        // Generic oscInputs — store raw value (per-route remap handles shaping)
         for (auto & inp : oscInputsCfg) {
             if (inp.value("address", "") == addr) {
                 int argIdx = inp.value("argIndex", 0);
                 if (argIdx >= msg.getNumArgs()) continue;
                 string key = addr + "#" + ofToString(argIdx);
-                oscInputValues[key] = applyRemap(msg.getArgAsFloat(argIdx), inp);
+                float raw = msg.getArgAsFloat(argIdx);
+                oscInputValues[key] = inp.contains("inMin") ? applyRemap(raw, inp) : raw;
             }
         }
     } // end message loop
@@ -239,23 +239,21 @@ void ofApp::updateModSystem() {
             }
         } // end for blob
 
-        // Publish activeBlobs into oscInputValues, applying any remapping
-        // configured in oscInputs (same mechanism as raw OSC messages).
+        // Publish activeBlobs as raw values — per-route remap handles shaping
         for (auto & kv : activeBlobs) {
             string pfx = "/leap/active/" + kv.first + "/";
             if (kv.second.index < 0) {
-                // no blob on this slot — remove keys so route fallback/default takes effect
                 for (auto & suffix : { "dist#0","height#0","angle#0","speed#0","vx#0","vy#0","vz#0" })
                     oscInputValues.erase(pfx + suffix);
                 continue;
             }
-            oscInputValues[pfx + "dist#0"]   = applyRemap(kv.second.dist,   findInpConfig(pfx + "dist"));
-            oscInputValues[pfx + "height#0"] = applyRemap(kv.second.height, findInpConfig(pfx + "height"));
-            oscInputValues[pfx + "angle#0"]  = applyRemap(kv.second.angle,  findInpConfig(pfx + "angle"));
-            oscInputValues[pfx + "speed#0"]  = applyRemap(kv.second.speed,  findInpConfig(pfx + "speed"));
-            oscInputValues[pfx + "vx#0"]     = applyRemap(kv.second.vx,     findInpConfig(pfx + "vx"));
-            oscInputValues[pfx + "vy#0"]     = applyRemap(kv.second.vy,     findInpConfig(pfx + "vy"));
-            oscInputValues[pfx + "vz#0"]     = applyRemap(kv.second.vz,     findInpConfig(pfx + "vz"));
+            oscInputValues[pfx + "dist#0"]   = kv.second.dist;
+            oscInputValues[pfx + "height#0"] = kv.second.height;
+            oscInputValues[pfx + "angle#0"]  = kv.second.angle;
+            oscInputValues[pfx + "speed#0"]  = kv.second.speed;
+            oscInputValues[pfx + "vx#0"]     = kv.second.vx;
+            oscInputValues[pfx + "vy#0"]     = kv.second.vy;
+            oscInputValues[pfx + "vz#0"]     = kv.second.vz;
         }
 
     } // end if (anyLeapMsg)
@@ -265,14 +263,13 @@ void ofApp::updateModSystem() {
         std::sort(lidarClusters.begin(), lidarClusters.end(),
             [](const LidarCluster & a, const LidarCluster & b) { return a.dist < b.dist; });
 
-        oscInputValues["/lidar/clusters#0"] = applyRemap((float)lidarClusters.size(),
-            findInpConfig("/lidar/clusters"));
+        oscInputValues["/lidar/clusters#0"] = (float)lidarClusters.size();
 
         if (!lidarClusters.empty()) {
             const auto & c = lidarClusters[0];
-            oscInputValues["/lidar/closest/dist#0"]   = applyRemap(c.dist,            findInpConfig("/lidar/closest/dist"));
-            oscInputValues["/lidar/closest/angle#0"]  = applyRemap(c.angle,           findInpConfig("/lidar/closest/angle"));
-            oscInputValues["/lidar/closest/points#0"] = applyRemap((float)c.pointCount, findInpConfig("/lidar/closest/points"));
+            oscInputValues["/lidar/closest/dist#0"]   = c.dist;
+            oscInputValues["/lidar/closest/angle#0"]  = c.angle;
+            oscInputValues["/lidar/closest/points#0"] = (float)c.pointCount;
         } else {
             for (const auto & k : { "/lidar/closest/dist#0", "/lidar/closest/angle#0", "/lidar/closest/points#0" })
                 oscInputValues.erase(k);
@@ -291,6 +288,12 @@ void ofApp::updateModSystem() {
         mr.target      = r.value("target",      string(""));
         mr.depth      = r.value("depth",       1.f);
         mr.multiply   = r.value("multiply",    false);
+        mr.remapInMin   = r.value("remapInMin",   0.f);
+        mr.remapInMax   = r.value("remapInMax",   1.f);
+        mr.remapOutMin  = r.value("remapOutMin",  0.f);
+        mr.remapOutMax  = r.value("remapOutMax",  1.f);
+        mr.remapCurve   = r.value("remapCurve",   string("linear"));
+        mr.remapExponent = r.value("remapExponent", 2.f);
         bool validSrc = !mr.oscAddress.empty() || (mr.lfo >= 0 && mr.lfo < N_MOD_LFOS);
         if (!mr.target.empty() && validSrc)
             modRoutes.push_back(mr);
@@ -317,6 +320,16 @@ void ofApp::updateModSystem() {
         float lfoVal = route.oscAddress.empty()
             ? modLFOs[route.lfo].value
             : (oscInputValues.count(oscKey) ? oscInputValues.at(oscKey) : fallback);
+        {
+            float t = ofClamp(ofMap(lfoVal, route.remapInMin, route.remapInMax, 0.f, 1.f), 0.f, 1.f);
+            if      (route.remapCurve == "sin")        t = sinf(t * glm::half_pi<float>());
+            else if (route.remapCurve == "sqrt")       t = sqrtf(t);
+            else if (route.remapCurve == "quad")       t = t * t;
+            else if (route.remapCurve == "cubic")      t = t * t * t;
+            else if (route.remapCurve == "smoothstep") t = t * t * (3.f - 2.f * t);
+            else if (route.remapCurve == "pow")        t = powf(t, route.remapExponent);
+            lfoVal = ofMap(t, 0.f, 1.f, route.remapOutMin, route.remapOutMax);
+        }
         float base   = getEff(route.target);
         float result = route.multiply
             ? base * lfoVal
@@ -356,6 +369,53 @@ void ofApp::updateModSystem() {
         case 3: modLFOs[i].value = t; break;
         case 4: modLFOs[i].value = 1.f - fabsf(t * 2.f - 1.f); break;
         }
+    }
+
+    // Apply bezier point modulation — convert normalized 0-1 back to pixel coords
+    {
+        bool rebuildWave = false, rebuildVol[2] = { false, false };
+        float waveW = waveVisDimensions.x - waveVisDimensions.y;
+        float maxH  = waveVisDimensions.y * 0.25f - 5.f;
+        float halfH = VOL_BEZIER_H * 0.5f - 5.f;
+        const string bzKeys[2]  = { "bezierL", "bezierR" };
+        const string vbKeys[2]  = { "volBezierL", "volBezierR" };
+        for (int c = 0; c < 2; c++) {
+            for (int i = 0; i < N_BEZIER_PTS; i++) {
+                string is = ofToString(i);
+                string wky = bzKeys[c] + is;
+                string wkx = bzKeys[c] + is + "x";
+                if (eff.count(wky)) {
+                    bezierPts[c][i].pos.y = ofMap(eff.at(wky), 0.f, 1.f,
+                        bezierCenterY[c]+maxH, bezierCenterY[c]-maxH);
+                    rebuildWave = true;
+                } else {
+                    bezierPts[c][i].pos.y = baseBezierY[c][i];
+                }
+                if (i > 0 && i < N_BEZIER_PTS - 1 && eff.count(wkx)) {
+                    bezierPts[c][i].pos.x = ofMap(eff.at(wkx), 0.f, 1.f, 0.f, waveW);
+                    rebuildWave = true;
+                } else if (i > 0 && i < N_BEZIER_PTS - 1) {
+                    bezierPts[c][i].pos.x = baseBezierX[c][i];
+                }
+                string vky = vbKeys[c] + is;
+                string vkx = vbKeys[c] + is + "x";
+                if (eff.count(vky)) {
+                    volBezierPts[c][i].pos.y = ofMap(eff.at(vky), 0.f, 1.f,
+                        volBezierCenterY[c]+halfH, volBezierCenterY[c]-halfH);
+                    rebuildVol[c] = true;
+                } else {
+                    volBezierPts[c][i].pos.y = baseVolBezierY[c][i];
+                }
+                if (i > 0 && i < N_BEZIER_PTS - 1 && eff.count(vkx)) {
+                    volBezierPts[c][i].pos.x = ofMap(eff.at(vkx), 0.f, 1.f, 0.f, waveW);
+                    rebuildVol[c] = true;
+                } else if (i > 0 && i < N_BEZIER_PTS - 1) {
+                    volBezierPts[c][i].pos.x = baseVolBezierX[c][i];
+                }
+            }
+            if (rebuildVol[c]) rebuildVolBezierLine(c);
+        }
+        if (rebuildWave) rebuildBezierLines();
     }
 
     // Keep a copy for the GUI

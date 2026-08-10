@@ -35,6 +35,10 @@ const CATEGORIES = [
   { label: 'env R',     names: ['volWaveformR','volEnvMinR','volEnvMaxR','volLoopSecR'] },
   { label: 'strobe',    names: ['strobeRatio','strobeDutyRatio','strobePhaseUs','strobeBrightness'] },
   { label: 'leap',      names: ['leapOccupationDecay','leapActivityDecay','leapStressDecay'] },
+  { label: 'bz L',      names: ['bezierL0','bezierL1','bezierL1x','bezierL2','bezierL2x','bezierL3','bezierL3x','bezierL4'] },
+  { label: 'bz R',      names: ['bezierR0','bezierR1','bezierR1x','bezierR2','bezierR2x','bezierR3','bezierR3x','bezierR4'] },
+  { label: 'bz env L',  names: ['volBezierL0','volBezierL1','volBezierL1x','volBezierL2','volBezierL2x','volBezierL3','volBezierL3x','volBezierL4'] },
+  { label: 'bz env R',  names: ['volBezierR0','volBezierR1','volBezierR1x','volBezierR2','volBezierR2x','volBezierR3','volBezierR3x','volBezierR4'] },
 ];
 // Skip these — they're either represented as LFO nodes or are global (not per-preset).
 const SKIP_NAMES = new Set([
@@ -160,21 +164,12 @@ function lfoNodeHtml(idx, type, rate, staticVal) {
 }
 
 function oscNodeHtml(cfg) {
-  const curveOpts = CURVES.map(c => `<option value="${c}" ${c==(cfg.curve||'linear')?'selected':''}>${c}</option>`).join('');
   const addr = cfg.address || '';
   return `
     <div class="node-body">
       <div class="title">${addr}</div>
-      <div class="grid2">
-        <label>argIdx <input type="number" class="df-argIndex" min="0" max="8" step="1" value="${cfg.argIndex ?? 0}"></label>
-        <label>curve <select class="df-curve">${curveOpts}</select></label>
-        <label>inMin <input type="number" class="df-inMin" step="0.01" value="${cfg.inMin ?? 0}"></label>
-        <label>inMax <input type="number" class="df-inMax" step="0.01" value="${cfg.inMax ?? 1}"></label>
-        <label>outMin <input type="number" class="df-outMin" step="0.01" value="${cfg.outMin ?? 0}"></label>
-        <label>outMax <input type="number" class="df-outMax" step="0.01" value="${cfg.outMax ?? 1}"></label>
-        <label>default <input type="number" class="df-default" step="0.01" value="${cfg.default ?? ''}" placeholder="—"></label>
-        <label>exp <input type="number" class="df-exponent" step="0.01" value="${cfg.exponent ?? ''}" placeholder="—"></label>
-      </div>
+      <label>argIdx <input type="number" class="df-argIndex" min="0" max="8" step="1" value="${cfg.argIndex ?? 0}"></label>
+      <label>default <input type="number" class="df-default" step="0.01" value="${cfg.default ?? ''}" placeholder="—"></label>
     </div>`;
 }
 
@@ -251,6 +246,12 @@ function renderGraph() {
       depth:    r.depth    ?? 1.0,
       multiply: r.multiply ?? false,
       argIndex: r.argIndex ?? 0,
+      remapInMin:   r.remapInMin,
+      remapInMax:   r.remapInMax,
+      remapOutMin:  r.remapOutMin,
+      remapOutMax:  r.remapOutMax,
+      remapCurve:   r.remapCurve,
+      remapExponent: r.remapExponent,
     });
   }
 }
@@ -294,6 +295,9 @@ function onConnectionCreated(info) {
   const k = src.data.kind === 'osc' ? src.data.address : src.data.idx;
   routeMeta.set(routeKey(src.data.kind, k, targetName), {
     depth: 1.0, multiply: false, argIndex: 0,
+    remapInMin: undefined, remapInMax: undefined,
+    remapOutMin: undefined, remapOutMax: undefined,
+    remapCurve: undefined, remapExponent: undefined,
   });
   dirty = true;
 }
@@ -369,6 +373,18 @@ function renderInspector() {
           <label>argIndex
             <input type="number" class="ri-argIndex" data-rk="${rk}" step="1" min="0" max="8" value="${meta.argIndex ?? 0}">
           </label>` : ''}
+          <div class="route-remap">
+            <div class="grid2">
+              <label>inMin <input type="number" class="ri-remapInMin" data-rk="${rk}" step="0.01" value="${meta.remapInMin ?? 0}"></label>
+              <label>inMax <input type="number" class="ri-remapInMax" data-rk="${rk}" step="0.01" value="${meta.remapInMax ?? 1}"></label>
+              <label>outMin <input type="number" class="ri-remapOutMin" data-rk="${rk}" step="0.01" value="${meta.remapOutMin ?? 0}"></label>
+              <label>outMax <input type="number" class="ri-remapOutMax" data-rk="${rk}" step="0.01" value="${meta.remapOutMax ?? 1}"></label>
+              <label>curve <select class="ri-remapCurve" data-rk="${rk}">
+                ${CURVES.map(c => `<option value="${c}" ${c==(meta.remapCurve||'linear')?'selected':''}>${c}</option>`).join('')}
+              </select></label>
+              <label>exp <input type="number" class="ri-remapExp" data-rk="${rk}" step="0.1" value="${meta.remapExponent ?? 2}"></label>
+            </div>
+          </div>
         </div>`;
     }
   }
@@ -392,6 +408,25 @@ function renderInspector() {
     el.oninput = e => {
       const m = routeMeta.get(e.target.dataset.rk);
       if (m) { m.argIndex = parseInt(e.target.value); dirty = true; }
+    };
+  });
+  const remapNum = (cls, key) => {
+    root.querySelectorAll(cls).forEach(el => {
+      el.oninput = e => {
+        const m = routeMeta.get(e.target.dataset.rk);
+        if (m) { m[key] = parseFloat(e.target.value) || 0; dirty = true; }
+      };
+    });
+  };
+  remapNum('.ri-remapInMin',  'remapInMin');
+  remapNum('.ri-remapInMax',  'remapInMax');
+  remapNum('.ri-remapOutMin', 'remapOutMin');
+  remapNum('.ri-remapOutMax', 'remapOutMax');
+  remapNum('.ri-remapExp',    'remapExponent');
+  root.querySelectorAll('.ri-remapCurve').forEach(el => {
+    el.onchange = e => {
+      const m = routeMeta.get(e.target.dataset.rk);
+      if (m) { m.remapCurve = e.target.value === 'linear' ? undefined : e.target.value; dirty = true; }
     };
   });
 
@@ -512,16 +547,14 @@ function serializePreset() {
     }
   }
 
-  // -- OSC nodes → oscInputs[]
+  // -- OSC nodes → oscInputs[] (address + argIndex + default only; remap is per-route)
   const oscOut = [];
   for (const id in data) {
     const d = data[id].data || {};
     if (d.kind !== 'osc' || !d.address) continue;
     const entry = { address: d.address };
     const copyNum = k => { if (d[k] !== null && d[k] !== undefined && d[k] !== '') entry[k] = Number(d[k]); };
-    copyNum('argIndex'); copyNum('inMin'); copyNum('inMax'); copyNum('outMin'); copyNum('outMax');
-    copyNum('default'); copyNum('exponent');
-    if (d.curve && d.curve !== 'linear') entry.curve = d.curve;
+    copyNum('argIndex'); copyNum('default');
     oscOut.push(entry);
   }
   p.oscInputs = oscOut;
@@ -541,6 +574,12 @@ function serializePreset() {
         const r = { target: targetName, depth: meta.depth, multiply: !!meta.multiply };
         if (src.kind === 'osc') { r.oscAddress = src.address; r.argIndex = meta.argIndex ?? 0; }
         else                    { r.lfo        = src.idx; }
+        r.remapInMin   = meta.remapInMin   ?? 0;
+        r.remapInMax   = meta.remapInMax   ?? 1;
+        r.remapOutMin  = meta.remapOutMin  ?? 0;
+        r.remapOutMax  = meta.remapOutMax  ?? 1;
+        r.remapCurve   = meta.remapCurve   || 'linear';
+        r.remapExponent = meta.remapExponent ?? 2;
         routes.push(r);
       }
     }
@@ -553,7 +592,7 @@ document.getElementById('add-osc-btn').onclick = () => {
   if (!currentPreset) return;
   const addr = prompt('OSC address (e.g. /leap/active/closest/dist)');
   if (!addr) return;
-  const cfg = { address: addr, inMin: 0, inMax: 1, outMin: 0, outMax: 1, curve: 'linear' };
+  const cfg = { address: addr };
   const id = editor.addNode('osc', 0, 1, 30, 30, 'osc',
     { kind: 'osc', ...cfg }, oscNodeHtml(cfg));
   nodes.osc[addr] = id;

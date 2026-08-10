@@ -13,6 +13,14 @@
         140,
         70
       ],
+      "bezierL0": 0.5,
+      "bezierL1": 0.5,
+      "bezierL1x": 0.25,
+      "bezierL2": 0.5,
+      "bezierL2x": 0.5,
+      "bezierL3": 0.5,
+      "bezierL3x": 0.75,
+      "bezierL4": 0.5,
       "bezierR": [
         230,
         161,
@@ -20,6 +28,14 @@
         235,
         230
       ],
+      "bezierR0": 0.5,
+      "bezierR1": 0.5,
+      "bezierR1x": 0.25,
+      "bezierR2": 0.5,
+      "bezierR2x": 0.5,
+      "bezierR3": 0.5,
+      "bezierR3x": 0.75,
+      "bezierR4": 0.5,
       "freq mul": null,
       "freqMultiplierR": 1.100000023841858,
       "input": null,
@@ -42,45 +58,51 @@
           "depth": 1,
           "multiply": false,
           "oscAddress": "/lidar/closest/dist",
-          "argIndex": 0
+          "argIndex": 0,
+          "remapInMin": 1000,
+          "remapInMax": 2300,
+          "remapOutMin": 0.75,
+          "remapOutMax": 0,
+          "remapCurve": "linear",
+          "remapExponent": 2
         },
         {
           "target": "volumeR",
           "depth": 1,
           "multiply": false,
           "oscAddress": "/lidar/closest/dist",
-          "argIndex": 0
+          "argIndex": 0,
+          "remapInMin": 1000,
+          "remapInMax": 2300,
+          "remapOutMin": 0.75,
+          "remapOutMax": 0,
+          "remapCurve": "linear",
+          "remapExponent": 2
         },
         {
           "target": "strobeRatio",
           "depth": 1,
           "multiply": true,
           "oscAddress": "/leap/active/closest/vz",
-          "argIndex": 0
+          "argIndex": 0,
+          "remapInMin": 0.2,
+          "remapInMax": -0.2,
+          "remapOutMin": 0.9,
+          "remapOutMax": 1.1,
+          "remapCurve": "linear",
+          "remapExponent": 2
         }
       ],
       "oscInputs": [
         {
-          "address": "/leap/active/closest/vz",
-          "inMin": 0.2,
-          "inMax": -0.2,
-          "outMin": 0.9,
-          "outMax": 1.1
+          "address": "/leap/active/closest/vz"
         },
         {
           "address": "/leap/active/closest/dist",
-          "inMin": 0.05,
-          "inMax": 0.15,
-          "outMin": 1,
-          "outMax": 0,
           "default": 0
         },
         {
           "address": "/lidar/closest/dist",
-          "inMin": 1000,
-          "inMax": 2300,
-          "outMin": 0.75,
-          "outMax": 0,
           "default": 0
         }
       ],
@@ -119,6 +141,14 @@
         360,
         360
       ],
+      "volBezierL0": 0.5,
+      "volBezierL1": 0.5,
+      "volBezierL1x": 0.25,
+      "volBezierL2": 0.5,
+      "volBezierL2x": 0.5,
+      "volBezierL3": 0.5,
+      "volBezierL3x": 0.75,
+      "volBezierL4": 0.5,
       "volBezierR": [
         450,
         450,
@@ -126,6 +156,14 @@
         450,
         450
       ],
+      "volBezierR0": 0.5,
+      "volBezierR1": 0.5,
+      "volBezierR1x": 0.25,
+      "volBezierR2": 0.5,
+      "volBezierR2x": 0.5,
+      "volBezierR3": 0.5,
+      "volBezierR3x": 0.75,
+      "volBezierR4": 0.5,
       "volEnvMaxL": 1,
       "volEnvMaxR": 1,
       "volEnvMinL": 0.3,
@@ -178,6 +216,10 @@
           "depth": 1,
           "multiply": false,
           "oscAddress": "/leap/active/closest/dist",
+          "remapInMax": 0.01,
+          "remapInMin": 0.25,
+          "remapOutMax": 0,
+          "remapOutMin": 1,
           "target": "volumeL"
         },
         {
@@ -185,6 +227,10 @@
           "depth": 1,
           "multiply": true,
           "oscAddress": "/leap/active/closest/dist",
+          "remapInMax": 0.01,
+          "remapInMin": 0.25,
+          "remapOutMax": 0,
+          "remapOutMin": 1,
           "target": "volumeR"
         },
         {
@@ -192,6 +238,10 @@
           "depth": 1,
           "multiply": false,
           "oscAddress": "/lidar/closest/dist",
+          "remapInMax": 1000,
+          "remapInMin": 3000,
+          "remapOutMax": 1,
+          "remapOutMin": 0,
           "target": "volEnvMaxL"
         },
         {
@@ -204,19 +254,11 @@
       "oscInputs": [
         {
           "address": "/leap/active/closest/dist",
-          "default": 1,
-          "inMax": 0.01,
-          "inMin": 0.25,
-          "outMax": 0,
-          "outMin": 1
+          "default": 1
         },
         {
           "address": "/lidar/closest/dist",
-          "default": 0,
-          "inMax": 1000,
-          "inMin": 3000,
-          "outMax": 1,
-          "outMin": 0
+          "default": 0
         }
       ],
       "phaseOffset": 1.6207962036132812,
@@ -313,6 +355,10 @@
           "depth": 1,
           "multiply": false,
           "oscAddress": "/lidar/closest/dist",
+          "remapInMax": 3000,
+          "remapInMin": 1000,
+          "remapOutMax": 0,
+          "remapOutMin": 0.75,
           "target": "volumeL"
         },
         {
@@ -320,6 +366,10 @@
           "depth": 1,
           "multiply": false,
           "oscAddress": "/lidar/closest/dist",
+          "remapInMax": 3000,
+          "remapInMin": 1000,
+          "remapOutMax": 0,
+          "remapOutMin": 0.75,
           "target": "volumeR"
         },
         {
@@ -327,32 +377,24 @@
           "depth": 1,
           "multiply": true,
           "oscAddress": "/leap/active/closest/vz",
+          "remapInMax": -0.2,
+          "remapInMin": 0.2,
+          "remapOutMax": 1.1,
+          "remapOutMin": 0.9,
           "target": "strobeRatio"
         }
       ],
       "oscInputs": [
         {
-          "address": "/leap/active/closest/vz",
-          "inMax": -0.2,
-          "inMin": 0.2,
-          "outMax": 1.1,
-          "outMin": 0.9
+          "address": "/leap/active/closest/vz"
         },
         {
           "address": "/leap/active/closest/dist",
-          "default": 0,
-          "inMax": 0.15,
-          "inMin": 0.05,
-          "outMax": 0,
-          "outMin": 1
+          "default": 0
         },
         {
           "address": "/lidar/closest/dist",
-          "default": 0,
-          "inMax": 3000,
-          "inMin": 1000,
-          "outMax": 0,
-          "outMin": 0.75
+          "default": 0
         }
       ],
       "phaseOffset": 1.6207962036132812,
@@ -410,6 +452,155 @@
       "waveformL": 3,
       "waveformR": 0
     },
+    "20260630-091702": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [
+        76,
+        140,
+        0,
+        0,
+        76
+      ],
+      "bezierL0": 0.45714285714285713,
+      "bezierL1": 0,
+      "bezierL1x": 0.405,
+      "bezierL2": 1,
+      "bezierL2x": 0.4791666666666667,
+      "bezierL3": 1,
+      "bezierL3x": 0.6916666666666667,
+      "bezierL4": 0.45714285714285713,
+      "bezierLx": [
+        0,
+        486,
+        575,
+        830,
+        1200
+      ],
+      "bezierR": [
+        224,
+        160,
+        300,
+        300,
+        224
+      ],
+      "bezierR0": 0.5428571428571428,
+      "bezierR1": 1,
+      "bezierR1x": 0.3,
+      "bezierR2": 0,
+      "bezierR2x": 0.33416666666666667,
+      "bezierR3": 0,
+      "bezierR3x": 0.7541666666666667,
+      "bezierR4": 0.5428571428571428,
+      "bezierRx": [
+        0,
+        360,
+        401,
+        905,
+        1200
+      ],
+      "freq mul": null,
+      "freqMultiplierR": 1.0399999618530273,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1,
+      "leapOccupationDecay": 1,
+      "leapStressDecay": 10,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 0.05,
+      "modLfo0Static": 1,
+      "modLfo0Type": 1,
+      "modLfo1Rate": 1,
+      "modLfo1Static": 1,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        {
+          "depth": 1,
+          "lfo": 0,
+          "multiply": true,
+          "remapCurve": "linear",
+          "remapExponent": 2,
+          "remapInMax": 1,
+          "remapInMin": 0,
+          "remapOutMax": 1.1,
+          "remapOutMin": 0.9,
+          "target": "strobeRatio"
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/lidar/closest/dist"
+        }
+      ],
+      "phaseOffset": 1.6207962036132812,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeDutyRatio": 0.10999999940395355,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.0000056028366089,
+      "targetFrequency": 20,
+      "transitions": [],
+      "vol env": null,
+      "volBezierL": [
+        360,
+        360,
+        360,
+        360,
+        360
+      ],
+      "volBezierL0": 0.5,
+      "volBezierL1": 0.5,
+      "volBezierL1x": 0.25,
+      "volBezierL2": 0.5,
+      "volBezierL2x": 0.5,
+      "volBezierL3": 0.5,
+      "volBezierL3x": 0.75,
+      "volBezierL4": 0.5,
+      "volBezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volBezierR": [
+        450,
+        450,
+        450,
+        450,
+        450
+      ],
+      "volBezierR0": 0.5,
+      "volBezierR1": 0.5,
+      "volBezierR1x": 0.25,
+      "volBezierR2": 0.5,
+      "volBezierR2x": 0.5,
+      "volBezierR3": 0.5,
+      "volBezierR3x": 0.75,
+      "volBezierR4": 0.5,
+      "volBezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volEnvMaxL": 0.9000000953674316,
+      "volEnvMaxR": 0.9000000953674316,
+      "volEnvMinL": 0.419999897480011,
+      "volEnvMinR": 0.3999999165534973,
+      "volLoopSecL": 3.0000009536743164,
+      "volLoopSecR": 2.5000014305114746,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
+      "volumeL": 0.5499998927116394,
+      "volumeR": 0.5499998927116394,
+      "waveformL": 3,
+      "waveformR": 3
+    },
     "2_huellkurve": {
       "base L": null,
       "base R": null,
@@ -445,42 +636,52 @@
       "modLfo1Type": 0,
       "modRoutes": [
         {
-          "argIndex": 0,
+          "target": "targetFrequency",
           "depth": 1,
           "multiply": true,
           "oscAddress": "/lidar/closest/dist",
-          "target": "targetFrequency"
-        },
-        {
-          "depth": 0.03,
-          "lfo": 0,
-          "multiply": false,
-          "target": "strobeRatio"
-        },
-        {
           "argIndex": 0,
+          "remapInMin": 2300,
+          "remapInMax": 1000,
+          "remapOutMin": 15,
+          "remapOutMax": 30,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "strobeRatio",
+          "depth": 0.03,
+          "multiply": false,
+          "lfo": 0,
+          "remapInMin": 0,
+          "remapInMax": 1,
+          "remapOutMin": 0,
+          "remapOutMax": 1,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "strobeDutyRatio",
           "depth": 1,
           "multiply": true,
           "oscAddress": "/leap/active/closest/dist",
-          "target": "strobeDutyRatio"
+          "argIndex": 0,
+          "remapInMin": 0.05,
+          "remapInMax": 0.25,
+          "remapOutMin": 0.01,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
         }
       ],
       "oscInputs": [
         {
           "address": "/leap/active/closest/dist",
-          "default": 0.01,
-          "inMax": 0.25,
-          "inMin": 0.05,
-          "outMax": 0.5,
-          "outMin": 0.01
+          "default": 0.01
         },
         {
           "address": "/lidar/closest/dist",
-          "default": 15,
-          "inMax": 1000,
-          "inMin": 2300,
-          "outMax": 30,
-          "outMin": 15
+          "default": 15
         }
       ],
       "phaseOffset": 1.6207962036132812,
@@ -536,7 +737,39 @@
       "volumeL": 0.29999983310699463,
       "volumeR": 0.29999983310699463,
       "waveformL": 0,
-      "waveformR": 0
+      "waveformR": 0,
+      "bezierL0": 0.5,
+      "bezierL1": 0.5,
+      "bezierL1x": 0.25,
+      "bezierL2": 0.5,
+      "bezierL2x": 0.5,
+      "bezierL3": 0.5,
+      "bezierL3x": 0.75,
+      "bezierL4": 0.5,
+      "bezierR0": 0.5,
+      "bezierR1": 0.5,
+      "bezierR1x": 0.25,
+      "bezierR2": 0.5,
+      "bezierR2x": 0.5,
+      "bezierR3": 0.5,
+      "bezierR3x": 0.75,
+      "bezierR4": 0.5,
+      "volBezierL0": 0.5,
+      "volBezierL1": 0.5,
+      "volBezierL1x": 0.25,
+      "volBezierL2": 0.5,
+      "volBezierL2x": 0.5,
+      "volBezierL3": 0.5,
+      "volBezierL3x": 0.75,
+      "volBezierL4": 0.5,
+      "volBezierR0": 0.5,
+      "volBezierR1": 0.5,
+      "volBezierR1x": 0.25,
+      "volBezierR2": 0.5,
+      "volBezierR2x": 0.5,
+      "volBezierR3": 0.5,
+      "volBezierR3x": 0.75,
+      "volBezierR4": 0.5
     },
     "3_inverse": {
       "base L": null,
@@ -577,6 +810,10 @@
           "depth": 1,
           "multiply": true,
           "oscAddress": "/lidar/closest/dist",
+          "remapInMax": 1000,
+          "remapInMin": 2300,
+          "remapOutMax": 1,
+          "remapOutMin": 0,
           "target": "volumeL"
         },
         {
@@ -584,6 +821,10 @@
           "depth": 1,
           "multiply": true,
           "oscAddress": "/lidar/closest/dist",
+          "remapInMax": 1000,
+          "remapInMin": 2300,
+          "remapOutMax": 1,
+          "remapOutMin": 0,
           "target": "volumeR"
         },
         {
@@ -591,6 +832,11 @@
           "depth": 1,
           "multiply": true,
           "oscAddress": "/leap/active/closest/dist",
+          "remapExponent": 2,
+          "remapInMax": 0.05,
+          "remapInMin": 0.25,
+          "remapOutMax": 1,
+          "remapOutMin": 0.3,
           "target": "volEnvMaxL"
         },
         {
@@ -598,26 +844,22 @@
           "depth": 1,
           "multiply": true,
           "oscAddress": "/leap/active/closest/dist",
+          "remapExponent": 2,
+          "remapInMax": 0.05,
+          "remapInMin": 0.25,
+          "remapOutMax": 1,
+          "remapOutMin": 0.3,
           "target": "volEnvMaxR"
         }
       ],
       "oscInputs": [
         {
           "address": "/leap/active/closest/dist",
-          "default": 0.3,
-          "exponent": 2,
-          "inMax": 0.05,
-          "inMin": 0.25,
-          "outMax": 1,
-          "outMin": 0.3
+          "default": 0.3
         },
         {
           "address": "/lidar/closest/dist",
-          "default": 0,
-          "inMax": 1000,
-          "inMin": 2300,
-          "outMax": 1,
-          "outMin": 0
+          "default": 0
         }
       ],
       "phaseOffset": 1.6207962036132812,
@@ -691,6 +933,14 @@
         140,
         70
       ],
+      "bezierL0": 0.5,
+      "bezierL1": 0.5,
+      "bezierL1x": 0.25,
+      "bezierL2": 0.5,
+      "bezierL2x": 0.5,
+      "bezierL3": 0.5,
+      "bezierL3x": 0.75,
+      "bezierL4": 0.5,
       "bezierR": [
         230,
         161,
@@ -698,6 +948,14 @@
         235,
         230
       ],
+      "bezierR0": 0.5,
+      "bezierR1": 0.5,
+      "bezierR1x": 0.25,
+      "bezierR2": 0.5,
+      "bezierR2x": 0.5,
+      "bezierR3": 0.5,
+      "bezierR3x": 0.75,
+      "bezierR4": 0.5,
       "freq mul": null,
       "freqMultiplierR": 1,
       "input": null,
@@ -716,48 +974,64 @@
       "modLfo1Type": 0,
       "modRoutes": [
         {
-          "target": "volumeL",
+          "argIndex": 0,
           "depth": 1,
           "multiply": false,
           "oscAddress": "/leap/active/closest/dist",
-          "argIndex": 0
+          "remapCurve": "linear",
+          "remapExponent": 2,
+          "remapInMax": 0.01,
+          "remapInMin": 0.25,
+          "remapOutMax": 0,
+          "remapOutMin": 1,
+          "target": "volumeL"
         },
         {
-          "target": "volumeR",
+          "argIndex": 0,
           "depth": 1,
           "multiply": false,
           "oscAddress": "/leap/active/closest/dist",
-          "argIndex": 0
+          "remapCurve": "linear",
+          "remapExponent": 2,
+          "remapInMax": 0.01,
+          "remapInMin": 0.25,
+          "remapOutMax": 0,
+          "remapOutMin": 1,
+          "target": "volumeR"
         },
         {
-          "target": "strobeRatio",
           "depth": 0.1,
+          "lfo": 0,
           "multiply": false,
-          "lfo": 0
+          "remapCurve": "linear",
+          "remapExponent": 2,
+          "remapInMax": 1,
+          "remapInMin": 0,
+          "remapOutMax": 1,
+          "remapOutMin": 0,
+          "target": "strobeRatio"
         },
         {
-          "target": "strobeDutyRatio",
+          "argIndex": 0,
           "depth": 1,
           "multiply": true,
           "oscAddress": "/lidar/closest/dist",
-          "argIndex": 0
+          "remapCurve": "linear",
+          "remapExponent": 2,
+          "remapInMax": 700,
+          "remapInMin": 1800,
+          "remapOutMax": 0.35,
+          "remapOutMin": 0.01,
+          "target": "strobeDutyRatio"
         }
       ],
       "oscInputs": [
         {
           "address": "/leap/active/closest/dist",
-          "inMin": 0.25,
-          "inMax": 0.01,
-          "outMin": 1,
-          "outMax": 0,
           "default": 1
         },
         {
           "address": "/lidar/closest/dist",
-          "inMin": 1800,
-          "inMax": 700,
-          "outMin": 0.01,
-          "outMax": 0.35,
           "default": 0.01
         }
       ],
@@ -796,6 +1070,14 @@
         360,
         360
       ],
+      "volBezierL0": 0.5,
+      "volBezierL1": 0.5,
+      "volBezierL1x": 0.25,
+      "volBezierL2": 0.5,
+      "volBezierL2x": 0.5,
+      "volBezierL3": 0.5,
+      "volBezierL3x": 0.75,
+      "volBezierL4": 0.5,
       "volBezierR": [
         450,
         450,
@@ -803,6 +1085,14 @@
         450,
         450
       ],
+      "volBezierR0": 0.5,
+      "volBezierR1": 0.5,
+      "volBezierR1x": 0.25,
+      "volBezierR2": 0.5,
+      "volBezierR2x": 0.5,
+      "volBezierR3": 0.5,
+      "volBezierR3x": 0.75,
+      "volBezierR4": 0.5,
       "volEnvMaxL": 0.7200002670288086,
       "volEnvMaxR": 0.7300002574920654,
       "volEnvMinL": 0,
@@ -819,20 +1109,54 @@
     "5_crisscross": {
       "base L": null,
       "base R": null,
+      "bezier L": null,
+      "bezier R": null,
       "bezierL": [
-        70,
+        64,
         140,
         0,
         140,
-        70
+        64
+      ],
+      "bezierL0": 0.5428571428571428,
+      "bezierL1": 0,
+      "bezierL1x": 0.23666666666666666,
+      "bezierL2": 1,
+      "bezierL2x": 0.51,
+      "bezierL3": 0,
+      "bezierL3x": 0.745,
+      "bezierL4": 0.5428571428571428,
+      "bezierLx": [
+        0,
+        284,
+        612,
+        894,
+        1200
       ],
       "bezierR": [
-        230,
-        161,
+        225,
+        160,
         300,
-        235,
-        230
+        232,
+        225
       ],
+      "bezierR0": 0.5357142857142857,
+      "bezierR1": 1,
+      "bezierR1x": 0.2733333333333333,
+      "bezierR2": 0,
+      "bezierR2x": 0.5,
+      "bezierR3": 0.4857142857142857,
+      "bezierR3x": 0.75,
+      "bezierR4": 0.5357142857142857,
+      "bezierRx": [
+        0,
+        328,
+        600,
+        900,
+        1200
+      ],
+      "env bezier L": null,
+      "env bezier R": null,
       "freq mul": null,
       "freqMultiplierR": 1.0099999904632568,
       "input": null,
@@ -851,37 +1175,39 @@
       "modLfo1Type": 0,
       "modRoutes": [
         {
-          "target": "strobeRatio",
+          "argIndex": 0,
           "depth": -0.1,
           "multiply": false,
           "oscAddress": "/leap/active/closest/dist",
-          "argIndex": 0
+          "remapCurve": "pow",
+          "remapExponent": 0.3,
+          "remapInMax": 0.01,
+          "remapInMin": 0.25,
+          "remapOutMax": 1,
+          "remapOutMin": 0,
+          "target": "strobeRatio"
         },
         {
-          "target": "strobeDutyRatio",
+          "argIndex": 0,
           "depth": 1,
           "multiply": true,
           "oscAddress": "/lidar/closest/dist",
-          "argIndex": 0
+          "remapCurve": "linear",
+          "remapExponent": 2,
+          "remapInMax": 1700,
+          "remapInMin": 700,
+          "remapOutMax": 1,
+          "remapOutMin": 0.1,
+          "target": "strobeDutyRatio"
         }
       ],
       "oscInputs": [
         {
           "address": "/leap/active/closest/dist",
-          "inMin": 0.25,
-          "inMax": 0.01,
-          "outMin": 0,
-          "outMax": 1,
-          "default": 0,
-          "exponent": 0.3,
-          "curve": "pow"
+          "default": 0
         },
         {
           "address": "/lidar/closest/dist",
-          "inMin": 700,
-          "inMax": 1700,
-          "outMin": 0.1,
-          "outMax": 1,
           "default": 0
         }
       ],
@@ -921,12 +1247,42 @@
         360,
         360
       ],
+      "volBezierL0": 0.5,
+      "volBezierL1": 0.5,
+      "volBezierL1x": 0.25,
+      "volBezierL2": 0.5,
+      "volBezierL2x": 0.5,
+      "volBezierL3": 0.5,
+      "volBezierL3x": 0.75,
+      "volBezierL4": 0.5,
+      "volBezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
       "volBezierR": [
         450,
         450,
         450,
         450,
         450
+      ],
+      "volBezierR0": 0.5,
+      "volBezierR1": 0.5,
+      "volBezierR1x": 0.25,
+      "volBezierR2": 0.5,
+      "volBezierR2x": 0.5,
+      "volBezierR3": 0.5,
+      "volBezierR3x": 0.75,
+      "volBezierR4": 0.5,
+      "volBezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
       ],
       "volEnvMaxL": 0.9000000953674316,
       "volEnvMaxR": 0.9000000953674316,
@@ -976,35 +1332,35 @@
       "modLfo1Type": 0,
       "modRoutes": [
         {
-          "target": "targetFrequency",
+          "argIndex": 0,
           "depth": 1,
           "multiply": true,
           "oscAddress": "/leap/active/closest/dist",
-          "argIndex": 0
+          "remapExponent": 1.5,
+          "remapInMax": 0.01,
+          "remapInMin": 0.25,
+          "remapOutMax": 0,
+          "remapOutMin": 1,
+          "target": "targetFrequency"
         },
         {
-          "target": "strobeRatio",
+          "argIndex": 0,
           "depth": 1,
           "multiply": true,
           "oscAddress": "/lidar/closest/dist",
-          "argIndex": 0
+          "remapInMax": 700,
+          "remapInMin": 1700,
+          "remapOutMax": 2,
+          "remapOutMin": 3,
+          "target": "strobeRatio"
         }
       ],
       "oscInputs": [
         {
-          "address": "/leap/active/closest/dist",
-          "inMin": 0.25,
-          "inMax": 0.01,
-          "outMin": 1,
-          "outMax": 0,
-          "exponent": 1.5
+          "address": "/leap/active/closest/dist"
         },
         {
           "address": "/lidar/closest/dist",
-          "inMin": 1700,
-          "inMax": 700,
-          "outMin": 3,
-          "outMax": 2,
           "default": 3
         }
       ],
@@ -1055,6 +1411,13 @@
         140,
         70
       ],
+      "bezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
       "bezierR": [
         230,
         161,
@@ -1062,8 +1425,15 @@
         235,
         230
       ],
+      "bezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
       "freq mul": null,
-      "freqMultiplierR": 1.0899999141693115,
+      "freqMultiplierR": 1,
       "input": null,
       "isStrobe": false,
       "leap": null,
@@ -1081,21 +1451,17 @@
       "modRoutes": [],
       "oscInputs": [
         {
-          "address": "/lidar/closest/dist",
-          "inMax": 3000,
-          "inMin": 0,
-          "outMax": 1,
-          "outMin": 0
+          "address": "/lidar/closest/dist"
         }
       ],
       "phaseOffset": 1.6207962036132812,
       "preset": null,
       "strobe": null,
       "strobeBrightness": 255,
-      "strobeDutyRatio": 0.009999999776482582,
+      "strobeDutyRatio": 0.10999999940395355,
       "strobePhaseUs": 94000,
       "strobeRatio": 1.0000056028366089,
-      "targetFrequency": 13.5,
+      "targetFrequency": 20,
       "transitions": [],
       "vol env": null,
       "volBezierL": [
@@ -1105,6 +1471,13 @@
         360,
         360
       ],
+      "volBezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
       "volBezierR": [
         450,
         450,
@@ -1112,9 +1485,333 @@
         450,
         450
       ],
+      "volBezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
       "volEnvMaxL": 0.9000000953674316,
       "volEnvMaxR": 0.9000000953674316,
-      "volEnvMinL": 0.3999999165534973,
+      "volEnvMinL": 0.419999897480011,
+      "volEnvMinR": 0.3999999165534973,
+      "volLoopSecL": 3.0000009536743164,
+      "volLoopSecR": 2.5000014305114746,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
+      "volumeL": 0.3499998450279236,
+      "volumeR": 0.3499998450279236,
+      "waveformL": 0,
+      "waveformR": 0,
+      "bezierL0": 0.5,
+      "volBezierL0": 0.5,
+      "bezierL1": 0,
+      "volBezierL1": 0.5,
+      "bezierL1x": 0.25,
+      "volBezierL1x": 0.25,
+      "bezierL2": 1,
+      "volBezierL2": 0.5,
+      "bezierL2x": 0.5,
+      "volBezierL2x": 0.5,
+      "bezierL3": 0,
+      "volBezierL3": 0.5,
+      "bezierL3x": 0.75,
+      "volBezierL3x": 0.75,
+      "bezierL4": 0.5,
+      "volBezierL4": 0.5,
+      "bezierR0": 0.5,
+      "volBezierR0": 0.5,
+      "bezierR1": 0.9928571428571429,
+      "volBezierR1": 0.5,
+      "bezierR1x": 0.25,
+      "volBezierR1x": 0.25,
+      "bezierR2": 0,
+      "volBezierR2": 0.5,
+      "bezierR2x": 0.5,
+      "volBezierR2x": 0.5,
+      "bezierR3": 0.4642857142857143,
+      "volBezierR3": 0.5,
+      "bezierR3x": 0.75,
+      "volBezierR3x": 0.75,
+      "bezierR4": 0.5,
+      "volBezierR4": 0.5
+    },
+    "film_0": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [
+        70,
+        140,
+        0,
+        140,
+        70
+      ],
+      "bezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "bezierR": [
+        230,
+        161,
+        300,
+        235,
+        230
+      ],
+      "bezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "freq mul": null,
+      "freqMultiplierR": 1,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1,
+      "leapOccupationDecay": 1,
+      "leapStressDecay": 10,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 1,
+      "modLfo0Static": 1,
+      "modLfo0Type": 0,
+      "modLfo1Rate": 1,
+      "modLfo1Static": 1,
+      "modLfo1Type": 0,
+      "modRoutes": [],
+      "oscInputs": [
+        {
+          "address": "/lidar/closest/dist"
+        }
+      ],
+      "phaseOffset": 1.6207962036132812,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeDutyRatio": 0.10999999940395355,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.0000056028366089,
+      "targetFrequency": 20,
+      "transitions": [],
+      "vol env": null,
+      "volBezierL": [
+        360,
+        360,
+        360,
+        360,
+        360
+      ],
+      "volBezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volBezierR": [
+        450,
+        450,
+        450,
+        450,
+        450
+      ],
+      "volBezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volEnvMaxL": 0.9000000953674316,
+      "volEnvMaxR": 0.9000000953674316,
+      "volEnvMinL": 0.419999897480011,
+      "volEnvMinR": 0.3999999165534973,
+      "volLoopSecL": 3.0000009536743164,
+      "volLoopSecR": 2.5000014305114746,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
+      "volumeL": 0.3499998450279236,
+      "volumeR": 0.3499998450279236,
+      "waveformL": 0,
+      "waveformR": 0,
+      "bezierL0": 0.5,
+      "volBezierL0": 0.5,
+      "bezierL1": 0,
+      "volBezierL1": 0.5,
+      "bezierL1x": 0.25,
+      "volBezierL1x": 0.25,
+      "bezierL2": 1,
+      "volBezierL2": 0.5,
+      "bezierL2x": 0.5,
+      "volBezierL2x": 0.5,
+      "bezierL3": 0,
+      "volBezierL3": 0.5,
+      "bezierL3x": 0.75,
+      "volBezierL3x": 0.75,
+      "bezierL4": 0.5,
+      "volBezierL4": 0.5,
+      "bezierR0": 0.5,
+      "volBezierR0": 0.5,
+      "bezierR1": 0.9928571428571429,
+      "volBezierR1": 0.5,
+      "bezierR1x": 0.25,
+      "volBezierR1x": 0.25,
+      "bezierR2": 0,
+      "volBezierR2": 0.5,
+      "bezierR2x": 0.5,
+      "volBezierR2x": 0.5,
+      "bezierR3": 0.4642857142857143,
+      "volBezierR3": 0.5,
+      "bezierR3x": 0.75,
+      "volBezierR3x": 0.75,
+      "bezierR4": 0.5,
+      "volBezierR4": 0.5
+    },
+    "film_1": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [
+        70,
+        140,
+        0,
+        140,
+        70
+      ],
+      "bezierL0": 0.5,
+      "bezierL1": 0,
+      "bezierL1x": 0.25,
+      "bezierL2": 1,
+      "bezierL2x": 0.5,
+      "bezierL3": 0,
+      "bezierL3x": 0.75,
+      "bezierL4": 0.5,
+      "bezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "bezierR": [
+        230,
+        161,
+        300,
+        235,
+        230
+      ],
+      "bezierR0": 0.5,
+      "bezierR1": 0.9928571428571429,
+      "bezierR1x": 0.25,
+      "bezierR2": 0,
+      "bezierR2x": 0.5,
+      "bezierR3": 0.4642857142857143,
+      "bezierR3x": 0.75,
+      "bezierR4": 0.5,
+      "bezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "freq mul": null,
+      "freqMultiplierR": 1,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1,
+      "leapOccupationDecay": 1,
+      "leapStressDecay": 10,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 0.05,
+      "modLfo0Static": 1,
+      "modLfo0Type": 1,
+      "modLfo1Rate": 1,
+      "modLfo1Static": 1,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        {
+          "depth": 1,
+          "lfo": 0,
+          "multiply": true,
+          "remapCurve": "linear",
+          "remapExponent": 2,
+          "remapInMax": 1,
+          "remapInMin": 0,
+          "remapOutMax": 1.1,
+          "remapOutMin": 0.9,
+          "target": "strobeRatio"
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/lidar/closest/dist"
+        }
+      ],
+      "phaseOffset": 1.6207962036132812,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeDutyRatio": 0.10999999940395355,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.0000056028366089,
+      "targetFrequency": 20,
+      "transitions": [],
+      "vol env": null,
+      "volBezierL": [
+        360,
+        360,
+        360,
+        360,
+        360
+      ],
+      "volBezierL0": 0.5,
+      "volBezierL1": 0.5,
+      "volBezierL1x": 0.25,
+      "volBezierL2": 0.5,
+      "volBezierL2x": 0.5,
+      "volBezierL3": 0.5,
+      "volBezierL3x": 0.75,
+      "volBezierL4": 0.5,
+      "volBezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volBezierR": [
+        450,
+        450,
+        450,
+        450,
+        450
+      ],
+      "volBezierR0": 0.5,
+      "volBezierR1": 0.5,
+      "volBezierR1x": 0.25,
+      "volBezierR2": 0.5,
+      "volBezierR2x": 0.5,
+      "volBezierR3": 0.5,
+      "volBezierR3x": 0.75,
+      "volBezierR4": 0.5,
+      "volBezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volEnvMaxL": 0.9000000953674316,
+      "volEnvMaxR": 0.9000000953674316,
+      "volEnvMinL": 0.419999897480011,
       "volEnvMinR": 0.3999999165534973,
       "volLoopSecL": 3.0000009536743164,
       "volLoopSecR": 2.5000014305114746,
@@ -1124,6 +1821,804 @@
       "volumeR": 0.3499998450279236,
       "waveformL": 0,
       "waveformR": 0
+    },
+    "film_2": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [
+        76,
+        140,
+        73,
+        0,
+        76
+      ],
+      "bezierL0": 1,
+      "bezierL1": 1,
+      "bezierL1x": 1,
+      "bezierL2": 1,
+      "bezierL2x": 1,
+      "bezierL3": 1,
+      "bezierL3x": 1,
+      "bezierL4": 1,
+      "bezierLx": [
+        0,
+        292,
+        565,
+        880,
+        1200
+      ],
+      "bezierR": [
+        224,
+        160,
+        224,
+        300,
+        224
+      ],
+      "bezierR0": 1,
+      "bezierR1": 1,
+      "bezierR1x": 1,
+      "bezierR2": 1,
+      "bezierR2x": 1,
+      "bezierR3": 1,
+      "bezierR3x": 1,
+      "bezierR4": 1,
+      "bezierRx": [
+        0,
+        289,
+        569,
+        916,
+        1200
+      ],
+      "freq mul": null,
+      "freqMultiplierR": 1,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1,
+      "leapOccupationDecay": 1,
+      "leapStressDecay": 10,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 0.05,
+      "modLfo0Static": 1,
+      "modLfo0Type": 1,
+      "modLfo1Rate": 1,
+      "modLfo1Static": 1,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        {
+          "target": "targetFrequency",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/leap/active/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 0.3,
+          "remapInMax": 0.01,
+          "remapOutMin": 20,
+          "remapOutMax": 0,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "freqMultiplierR",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 1,
+          "remapOutMax": 1.05,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volEnvMinL",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 1,
+          "remapOutMax": 0.2,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volEnvMinR",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 1,
+          "remapOutMax": 0.2,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "strobeRatio",
+          "depth": 1,
+          "multiply": true,
+          "lfo": 0,
+          "remapInMin": 0,
+          "remapInMax": 1,
+          "remapOutMin": 0.9,
+          "remapOutMax": 1.1,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "strobeDutyRatio",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 2000,
+          "remapInMax": 1000,
+          "remapOutMin": 3.5,
+          "remapOutMax": 1,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierL0",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.45714285714285713,
+          "remapOutMax": 0.5428571428571428,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierL1",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0,
+          "remapOutMax": 0,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierL1x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.24333333333333335,
+          "remapOutMax": 0.23666666666666666,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierL2",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.4785714285714286,
+          "remapOutMax": 1,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierL2x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.4708333333333333,
+          "remapOutMax": 0.51,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierL3",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 1,
+          "remapOutMax": 0,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierL3x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.7333333333333333,
+          "remapOutMax": 0.745,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierL4",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.45714285714285713,
+          "remapOutMax": 0.5428571428571428,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierR0",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5428571428571428,
+          "remapOutMax": 0.5357142857142857,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierR1",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 1,
+          "remapOutMax": 1,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierR1x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.24083333333333334,
+          "remapOutMax": 0.2733333333333333,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierR2",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5428571428571428,
+          "remapOutMax": 0,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierR2x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.4741666666666667,
+          "remapOutMax": 0,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierR3",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0,
+          "remapOutMax": 0.4857142857142857,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierR3x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.7633333333333333,
+          "remapOutMax": 0.75,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "bezierR4",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5428571428571428,
+          "remapOutMax": 0.5357142857142857,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierL0",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierL1",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierL1x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.25,
+          "remapOutMax": 0.25,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierL2",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierL2x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierL3",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierL3x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.75,
+          "remapOutMax": 0.75,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierL4",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierR0",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierR1",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierR1x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.25,
+          "remapOutMax": 0.25,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierR2",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierR2x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.2,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierR3",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierR3x",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.75,
+          "remapOutMax": 0.75,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        },
+        {
+          "target": "volBezierR4",
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "argIndex": 0,
+          "remapInMin": 1800,
+          "remapInMax": 700,
+          "remapOutMin": 0.5,
+          "remapOutMax": 0.5,
+          "remapCurve": "linear",
+          "remapExponent": 2
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/lidar/closest/dist",
+          "default": 2000
+        },
+        {
+          "address": "/leap/active/closest/dist",
+          "default": 30
+        }
+      ],
+      "phaseOffset": 1.6207962036132812,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeDutyRatio": 0.10999999940395355,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.0000056028366089,
+      "targetFrequency": 1,
+      "transitions": [],
+      "vol env": null,
+      "volBezierL": [
+        360,
+        360,
+        360,
+        360,
+        360
+      ],
+      "volBezierL0": 1,
+      "volBezierL1": 1,
+      "volBezierL1x": 1,
+      "volBezierL2": 1,
+      "volBezierL2x": 1,
+      "volBezierL3": 1,
+      "volBezierL3x": 1,
+      "volBezierL4": 1,
+      "volBezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volBezierR": [
+        450,
+        450,
+        450,
+        450,
+        450
+      ],
+      "volBezierR0": 1,
+      "volBezierR1": 1,
+      "volBezierR1x": 1,
+      "volBezierR2": 1,
+      "volBezierR2x": 1,
+      "volBezierR3": 1,
+      "volBezierR3x": 1,
+      "volBezierR4": 1,
+      "volBezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volEnvMaxL": 1,
+      "volEnvMaxR": 1,
+      "volEnvMinL": 1,
+      "volEnvMinR": 1,
+      "volLoopSecL": 3.0000009536743164,
+      "volLoopSecR": 2.5000014305114746,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
+      "volumeL": 0.3499998450279236,
+      "volumeR": 0.3499998450279236,
+      "waveformL": 3,
+      "waveformR": 3
+    },
+    "film_3": {
+      "base L": null,
+      "base R": null,
+      "bezierL": [
+        76,
+        140,
+        73,
+        0,
+        76
+      ],
+      "bezierL0": 0.45714285714285713,
+      "bezierL1": 0,
+      "bezierL1x": 0.24333333333333335,
+      "bezierL2": 0.4785714285714286,
+      "bezierL2x": 0.4708333333333333,
+      "bezierL3": 1,
+      "bezierL3x": 0.7333333333333333,
+      "bezierL4": 0.45714285714285713,
+      "bezierLx": [
+        0,
+        292,
+        565,
+        880,
+        1200
+      ],
+      "bezierR": [
+        224,
+        160,
+        224,
+        300,
+        224
+      ],
+      "bezierR0": 0.5428571428571428,
+      "bezierR1": 1,
+      "bezierR1x": 0.24083333333333334,
+      "bezierR2": 0.5428571428571428,
+      "bezierR2x": 0.4741666666666667,
+      "bezierR3": 0,
+      "bezierR3x": 0.7633333333333333,
+      "bezierR4": 0.5428571428571428,
+      "bezierRx": [
+        0,
+        289,
+        569,
+        916,
+        1200
+      ],
+      "freq mul": null,
+      "freqMultiplierR": 1,
+      "input": null,
+      "isStrobe": false,
+      "leap": null,
+      "leapActivityDecay": 1,
+      "leapOccupationDecay": 1,
+      "leapStressDecay": 10,
+      "mod lfo 0": null,
+      "mod lfo 1": null,
+      "modLfo0Rate": 0.05,
+      "modLfo0Static": 1,
+      "modLfo0Type": 1,
+      "modLfo1Rate": 1,
+      "modLfo1Static": 1,
+      "modLfo1Type": 0,
+      "modRoutes": [
+        {
+          "depth": 1,
+          "lfo": 0,
+          "multiply": true,
+          "remapCurve": "linear",
+          "remapExponent": 2,
+          "remapInMax": 1,
+          "remapInMin": 0,
+          "remapOutMax": 1.1,
+          "remapOutMin": 0.9,
+          "target": "strobeRatio"
+        },
+        {
+          "argIndex": 0,
+          "depth": 1,
+          "multiply": true,
+          "oscAddress": "/lidar/closest/dist",
+          "remapCurve": "linear",
+          "remapExponent": 2,
+          "remapInMax": 700,
+          "remapInMin": 1800,
+          "remapOutMax": 1,
+          "remapOutMin": 0.243,
+          "target": "bezierL1x"
+        }
+      ],
+      "oscInputs": [
+        {
+          "address": "/lidar/closest/dist",
+          "default": 1
+        }
+      ],
+      "phaseOffset": 1.6207962036132812,
+      "preset": null,
+      "strobe": null,
+      "strobeBrightness": 255,
+      "strobeDutyRatio": 0.10999999940395355,
+      "strobePhaseUs": 94000,
+      "strobeRatio": 1.0000056028366089,
+      "targetFrequency": 20,
+      "transitions": [],
+      "vol env": null,
+      "volBezierL": [
+        360,
+        360,
+        360,
+        360,
+        360
+      ],
+      "volBezierL0": 0.5,
+      "volBezierL1": 0.5,
+      "volBezierL1x": 0.25,
+      "volBezierL2": 0.5,
+      "volBezierL2x": 0.5,
+      "volBezierL3": 0.5,
+      "volBezierL3x": 0.75,
+      "volBezierL4": 0.5,
+      "volBezierLx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volBezierR": [
+        450,
+        450,
+        450,
+        450,
+        450
+      ],
+      "volBezierR0": 0.5,
+      "volBezierR1": 0.5,
+      "volBezierR1x": 0.25,
+      "volBezierR2": 0.5,
+      "volBezierR2x": 0.5,
+      "volBezierR3": 0.5,
+      "volBezierR3x": 0.75,
+      "volBezierR4": 0.5,
+      "volBezierRx": [
+        0,
+        300,
+        600,
+        900,
+        1200
+      ],
+      "volEnvMaxL": 0.9000000953674316,
+      "volEnvMaxR": 0.9000000953674316,
+      "volEnvMinL": 0.419999897480011,
+      "volEnvMinR": 0.3999999165534973,
+      "volLoopSecL": 3.0000009536743164,
+      "volLoopSecR": 2.5000014305114746,
+      "volWaveformL": 0,
+      "volWaveformR": 0,
+      "volumeL": 0.3499998450279236,
+      "volumeR": 0.3499998450279236,
+      "waveformL": 3,
+      "waveformR": 3
     },
     "noise": {
       "base L": null,
@@ -1492,6 +2987,310 @@
       "name": "volumeFrequencyMultiplierShaper",
       "step": 0.1,
       "stepMax": 1,
+      "type": "float"
+    },
+    {
+      "name": "bezier L",
+      "type": "border"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierL0",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierL1",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.25,
+      "max": 1,
+      "min": 0,
+      "name": "bezierL1x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierL2",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierL2x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierL3",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.75,
+      "max": 1,
+      "min": 0,
+      "name": "bezierL3x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierL4",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "name": "bezier R",
+      "type": "border"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierR0",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierR1",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.25,
+      "max": 1,
+      "min": 0,
+      "name": "bezierR1x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierR2",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierR2x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierR3",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.75,
+      "max": 1,
+      "min": 0,
+      "name": "bezierR3x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "bezierR4",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "name": "env bezier L",
+      "type": "border"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierL0",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierL1",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.25,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierL1x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierL2",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierL2x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierL3",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.75,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierL3x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierL4",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "name": "env bezier R",
+      "type": "border"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierR0",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierR1",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.25,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierR1x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierR2",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierR2x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierR3",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.75,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierR3x",
+      "step": 0.01,
+      "stepMax": 0.1,
+      "type": "float"
+    },
+    {
+      "default": 0.5,
+      "max": 1,
+      "min": 0,
+      "name": "volBezierR4",
+      "step": 0.01,
+      "stepMax": 0.1,
       "type": "float"
     }
   ],

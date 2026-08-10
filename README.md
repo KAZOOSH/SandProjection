@@ -127,19 +127,20 @@ Four LFOs (`modLfo0` … `modLfo3`) run continuously. Each has:
 
 ### OSC inputs
 
-External float values arriving on the receiver port are mapped via `oscInputs` in the preset:
+External float values arriving on the receiver port are registered via `oscInputs` in the preset. Raw values are stored without remapping — all shaping is done per-route.
 
 ```json
 "oscInputs": [
-  { "address": "/slider/1", "inMin": 0.0, "inMax": 1.0, "outMin": 0.0, "outMax": 1.0 },
-  { "address": "/knob/freq", "inMin": 0.0, "inMax": 127.0, "outMin": 0.0, "outMax": 50.0 }
+  { "address": "/slider/1" },
+  { "address": "/knob/freq", "argIndex": 1, "default": 0.5 }
 ]
 ```
 
-`inMin/inMax` — expected input range.
-`outMin/outMax` — remapped output range fed into the mod matrix.
-`argIndex` — which argument of the OSC message to use (default 0). Multiple entries with the same address but different `argIndex` values let you map each argument independently.
-`curve` — optional shaping applied after normalisation. Options: `linear` (default), `sin`, `sqrt`, `quad`, `cubic`, `smoothstep`.
+| Field | Description |
+|---|---|
+| `address` | OSC address to listen for |
+| `argIndex` | Which argument of the OSC message to use (default 0) |
+| `default` | Fallback value when no message has been received yet |
 
 ### Mod routes
 
@@ -152,7 +153,10 @@ Routes connect a source (LFO or OSC input) to a target parameter. They live in `
 
 **OSC source:**
 ```json
-{ "oscAddress": "/slider/1", "target": "targetFrequency", "depth": 1.0, "multiply": false }
+{
+  "oscAddress": "/lidar/closest/dist", "target": "volumeL", "depth": 1.0, "multiply": false,
+  "remapInMin": 0, "remapInMax": 3000, "remapOutMin": 0, "remapOutMax": 1, "remapCurve": "pow", "remapExponent": 0.5
+}
 ```
 
 | Field | Description |
@@ -163,6 +167,12 @@ Routes connect a source (LFO or OSC input) to a target parameter. They live in `
 | `target` | Parameter name (any key from the keyboard UI) |
 | `multiply` | `true` = `base × value`  `false` = `base + (value − 0.5) × 2 × depth` |
 | `depth` | Modulation depth for add mode |
+| `remapInMin/Max` | Input range — maps raw source value to normalised [0,1] |
+| `remapOutMin/Max` | Output range — maps normalised value to final output |
+| `remapCurve` | Curve shaping: `linear`, `sin`, `sqrt`, `quad`, `cubic`, `smoothstep`, `pow` |
+| `remapExponent` | Exponent for `pow` curve (default 2) |
+
+Each route carries its own remap. The raw source value is normalised via `remapInMin/Max`, shaped by `remapCurve`, and scaled to `remapOutMin/Max`. This lets the same input drive multiple targets with independent ranges and curves. Default remap (0→1 linear) is a passthrough.
 
 Modulated parameters are highlighted in cyan in the keyboard GUI. The bar shows the effective (post-modulation) position; a small `o` marks the base value.
 

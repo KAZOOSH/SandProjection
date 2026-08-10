@@ -64,8 +64,8 @@ void ofApp::setup() {
 	for (int c = 0; c < 2; c++) {
 		bezierCenterY[c] = ys[c];
 		for (int i = 0; i < N_BEZIER_PTS; i++) {
-			bezierPts[c][i].pos.x =  (w / (N_BEZIER_PTS - 1)) * i;
-			bezierPts[c][i].pos.y = ys[c];
+			bezierPts[c][i].pos.x = baseBezierX[c][i] = (w / (N_BEZIER_PTS - 1)) * i;
+			bezierPts[c][i].pos.y = baseBezierY[c][i] = ys[c];
 		}
 	}
 	rebuildBezierLines();
@@ -76,8 +76,8 @@ void ofApp::setup() {
 	for (int c = 0; c < 2; c++) {
 		volBezierCenterY[c] = rVis * 2.f + 20.f + (VOL_BEZIER_H + 10.f) * c + VOL_BEZIER_H * 0.5f;
 		for (int i = 0; i < N_BEZIER_PTS; i++) {
-			volBezierPts[c][i].pos.x = (w / (N_BEZIER_PTS - 1)) * i;
-			volBezierPts[c][i].pos.y = volBezierCenterY[c]; // flat = 50% volume
+			volBezierPts[c][i].pos.x = baseVolBezierX[c][i] = (w / (N_BEZIER_PTS - 1)) * i;
+			volBezierPts[c][i].pos.y = baseVolBezierY[c][i] = volBezierCenterY[c];
 		}
 		rebuildVolBezierLine(c);
 	}
@@ -425,8 +425,11 @@ void ofApp::mouseDragged(int x, int y, int button) {
 				if (i == 0) {
 					p.pos.y = clampedY - waveVisPosition.y;
 					bezierPts[c][4].pos.y = clampedY - waveVisPosition.y;
+					baseBezierY[c][0] = baseBezierY[c][4] = p.pos.y;
 				} else {
 					p.pos = { (float)x - waveVisPosition.x, clampedY - waveVisPosition.y };
+					baseBezierX[c][i] = p.pos.x;
+					baseBezierY[c][i] = p.pos.y;
 				}
 				movedWave = true;
 			}
@@ -445,8 +448,11 @@ void ofApp::mouseDragged(int x, int y, int button) {
 				if (i == 0) {
 					p.pos.y = clampedY - waveVisPosition.y;
 					volBezierPts[c][4].pos.y = clampedY - waveVisPosition.y;
+					baseVolBezierY[c][0] = baseVolBezierY[c][4] = p.pos.y;
 				} else {
 					p.pos = { (float)x - waveVisPosition.x, clampedY - waveVisPosition.y };
+					baseVolBezierX[c][i] = p.pos.x;
+					baseVolBezierY[c][i] = p.pos.y;
 				}
 				movedVol = true;
 			}
