@@ -1,4 +1,4 @@
-# Audio + Strobe Controller
+# ‚floʊːz 
 
 An [openFrameworks](https://openframeworks.cc/) application that generates stereo audio and synchronises an LED strobe light over WiFi/OSC. A modulation system lets any parameter be driven by built-in LFOs or incoming OSC values.
 
